@@ -22,10 +22,13 @@ jobs:
           pip install playwright
           python -m playwright install --with-deps chromium
       - name: End-to-end test
-        run: python tests/e2e_test.py
+        run: python tests/e2e_test.py 2>&1 | tee e2e-log.txt; exit ${PIPESTATUS[0]}
+        shell: bash
       - name: Upload screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: e2e-screenshots
-          path: tests/output/
+          path: |
+            tests/output/
+            e2e-log.txt

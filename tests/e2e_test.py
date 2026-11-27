@@ -30,6 +30,8 @@ def check(label, cond, detail=''):
     print(('PASS ' if cond else 'FAIL ') + label + (f'  [{detail}]' if detail else ''))
     if not cond:
         failures.append(label)
+        if os.environ.get('GITHUB_ACTIONS'):   # show the failed check on the run's summary page
+            print(f'::error title=FAIL {label}::{str(detail)[:300]}')
 
 
 async def main():
@@ -923,4 +925,11 @@ async def main():
     sys.exit(1 if failures else 0)
 
 
-asyncio.run(main())
+try:
+    asyncio.run(main())
+except SystemExit:
+    raise
+except Exception as e:  # a crash (not a failed check): make it visible on the run's summary page too
+    if os.environ.get('GITHUB_ACTIONS'):
+        print(f'::error title=Test crashed after {len(failures)} failure(s)::{type(e).__name__}: {str(e).splitlines()[0][:300]}')
+    raise

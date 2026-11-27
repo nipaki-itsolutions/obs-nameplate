@@ -26,6 +26,16 @@ except Exception:
     pass
 
 
+async def click_close(page, selector):
+    """Click Done/close in a settings window. On fast machines the window can close before the click
+    call returns, which Playwright reports as an error — that is the expected outcome here."""
+    try:
+        await page.click(selector)
+    except Exception as e:
+        if 'closed' not in str(e).lower():
+            raise
+
+
 def check(label, cond, detail=''):
     print(('PASS ' if cond else 'FAIL ') + label + (f'  [{detail}]' if detail else ''))
     if not cond:
@@ -66,7 +76,7 @@ async def main():
             return w
 
         async def close_general(w):
-            await w.click('[data-act="general-close"]')
+            await click_close(w, '[data-act="general-close"]')
             await dock.wait_for_timeout(200)
             return w.is_closed()
 
@@ -79,7 +89,7 @@ async def main():
             return w
 
         async def close_groups(w):
-            await w.click('[data-act="groups-close"]')
+            await click_close(w, '[data-act="groups-close"]')
             await dock.wait_for_timeout(200)
 
         async def push_live():
@@ -137,7 +147,7 @@ async def main():
         await sw.fill('[data-slot="title"]', 'Host · Morning Show')
         # Like OBS: window.close() is replaced by a function that only logs — Done must still close the window
         await sw.evaluate("() => { window.close = () => console.log('OBS browser docks cannot be closed using JavaScript.'); }")
-        await sw.click('[data-act="settings-close"]')
+        await click_close(sw, '[data-act="settings-close"]')
         await dock.wait_for_timeout(300)
         check('Done closes the settings window (even with OBS blocking close)', sw.is_closed())
 
@@ -153,7 +163,7 @@ async def main():
         check('While editing, Program keeps the old version', await name_on(prog) == 'Maria Santos', await name_on(prog))
         check('Dock shows the "Update on air" bar meanwhile', await dock.locator('[data-act="push-live"]').count() == 1)
         check('Settings preview already shows the edit', 'Maria S. Santos' in await sw.frame_locator('#pv').locator('#lt .name').inner_text())
-        await sw.click('[data-act="settings-close"]')
+        await click_close(sw, '[data-act="settings-close"]')
         await prog.wait_for_timeout(400)
         check('Done sends the edit to Program', await name_on(prog) == 'Maria S. Santos', await name_on(prog))
         check('Bar gone after Done', await dock.locator('[data-act="push-live"]').count() == 0)
@@ -494,7 +504,7 @@ async def main():
         await ew.click(f'[data-act="g-remove"][data-id="{full}"]')
         check('Removing a group with slots asks first', await ew.is_visible('[data-act="m-confirm"]'))
         await ew.click('[data-act="m-close"]')
-        await ew.click('[data-act="groups-close"]')
+        await click_close(ew, '[data-act="groups-close"]')
         await dock.wait_for_timeout(200)
         check('Done closes the groups window', ew.is_closed())
 
@@ -639,7 +649,7 @@ async def main():
         await prog.wait_for_timeout(1600)
         check('Out uses its own duration', 0 < mid < 1 and await prog.eval_on_selector_all('#lt .card', 'e => e.length') == 0, str(mid))
         await sw.click('[data-act="reset-anim"]')
-        await sw.click('[data-act="settings-close"]')
+        await click_close(sw, '[data-act="settings-close"]')
         # Themes: create, edit (style settings only), rename, apply, duplicate, delete
         await dock.locator('.slot').nth(1).click()
         before_tpl = await dock.locator('.slot.sel .sub').inner_text()
@@ -661,7 +671,7 @@ async def main():
         check('Theme preview shows the theme', 'tpl-pill' in pv_cls, pv_cls)
         check('Rename shows in the Themes list', 'Fiesta Gold' in await gw.inner_text('.gbody'))
         # Slot settings: pick a theme in the dropdown, then Apply
-        await tw.click('[data-act="theme-close"]')
+        await click_close(tw, '[data-act="theme-close"]')
         await dock.wait_for_timeout(200)
         sw = await open_settings()
         check('Style header: theme dropdown, Apply disabled until picked', await sw.locator('[data-theme-pick]').count() == 1 and await sw.locator('[data-act="theme-apply"]').is_disabled())
@@ -670,7 +680,7 @@ async def main():
         await sw.click('[data-act="theme-apply"]')
         check('Theme dropdown + Apply styles the slot', 'Social Pill' in await dock.locator('.slot.sel .sub').inner_text())
         await sw.click('[data-act="undo"]')
-        await sw.click('[data-act="settings-close"]')
+        await click_close(sw, '[data-act="settings-close"]')
         await dock.wait_for_timeout(200)
         async with gw.expect_popup() as pi:
             await gw.click('[data-act="theme-edit"]')
@@ -679,7 +689,7 @@ async def main():
         await tw.click('[data-act="theme-apply-sel"]')
         check('Apply to slot uses the theme', 'Social Pill' in await dock.locator('.slot.sel .sub').inner_text(), await dock.locator('.slot.sel .sub').inner_text())
         await tw.click('[data-act="undo"]')
-        await tw.click('[data-act="theme-close"]')
+        await click_close(tw, '[data-act="theme-close"]')
         await dock.wait_for_timeout(300)
         check('Done closes the theme editor', tw.is_closed())
         await gw.click('[data-act="gtab"][data-v="themes"]')
@@ -716,7 +726,7 @@ async def main():
         check('Template listed in Settings', 'Town Hall' in await gw.inner_text('.gbody'))
         await cw.click('[data-act="tpl-use"]')
         check('Use for slot sets the template', 'Town Hall' in await dock.locator('.slot.sel .sub').inner_text(), await dock.locator('.slot.sel .sub').inner_text())
-        await cw.click('[data-act="tpl-close"]')
+        await click_close(cw, '[data-act="tpl-close"]')
         await dock.wait_for_timeout(300)
         check('Done closes the template editor', cw.is_closed())
         await dock.click('[data-act="show"]')
@@ -761,7 +771,7 @@ async def main():
         await prog.wait_for_timeout(900)
         sw = await open_settings()
         check('Custom template in the slot Templates grid', await sw.locator('.tpl[data-v^="ct_"]').count() == 1 and await sw.locator('[data-act="tpl-new"]').count() == 1)
-        await sw.click('[data-act="settings-close"]')
+        await click_close(sw, '[data-act="settings-close"]')
         await dock.wait_for_timeout(200)
         await gw.click('[data-act="gtab"][data-v="templates"]')
         await gw.locator('[data-act="tpl-del"]').first.click()
@@ -776,7 +786,7 @@ async def main():
         await sw.select_option('[data-style-sel="animIn"]', 'fade')
         await sw.select_option('[data-style-sel="animOut"]', 'auto')
         await sw.fill('[data-style="duration"]', '1600')
-        await sw.click('[data-act="settings-close"]')
+        await click_close(sw, '[data-act="settings-close"]')
         await dock.wait_for_timeout(200)
         first_name = await dock.locator('.slot.sel .nm').inner_text()
         await dock.click('[data-act="show"]')
@@ -795,7 +805,7 @@ async def main():
         await dock.locator('.slot').nth(0).click()
         sw = await open_settings()
         await sw.click('[data-act="reset-anim"]')
-        await sw.click('[data-act="settings-close"]')
+        await click_close(sw, '[data-act="settings-close"]')
         await dock.click('[data-act="hide-all"]')
         await prog.wait_for_timeout(1500)
         # Combine 2 names: each name shows its own slot's logo
@@ -803,14 +813,14 @@ async def main():
         sw = await open_settings()
         await sw.set_input_files('#file-logo', str(OUT / 'dot.png'))
         await sw.wait_for_selector('[data-style-sel="logoShadow"]')
-        await sw.click('[data-act="settings-close"]')
+        await click_close(sw, '[data-act="settings-close"]')
         await dock.locator('.slot').nth(0).click()
         sw = await open_settings()
         if await sw.get_attribute('[data-act="combine"]', 'aria-checked') != 'true':
             await sw.click('[data-act="combine"]')
         await sw.select_option('[data-combine-partner]', index=0)          # partner = slot 2 (has the logo)
         await sw.click('[data-act="layout"][data-v="side"]')
-        await sw.click('[data-act="settings-close"]')
+        await click_close(sw, '[data-act="settings-close"]')
         await dock.wait_for_timeout(200)
         await dock.click('[data-act="show"]')
         await prog.wait_for_timeout(1500)
@@ -821,7 +831,7 @@ async def main():
         await prog.wait_for_timeout(1200)
         sw = await open_settings()
         await sw.select_option('[data-combine-tpl]', 'ticker')
-        await sw.click('[data-act="settings-close"]')
+        await click_close(sw, '[data-act="settings-close"]')
         await dock.wait_for_timeout(200)
         await dock.click('[data-act="show"]')
         await prog.wait_for_timeout(1500)
@@ -830,14 +840,14 @@ async def main():
         await prog.wait_for_timeout(1200)
         sw = await open_settings()
         await sw.select_option('[data-combine-tpl]', '')
-        await sw.click('[data-act="settings-close"]')
+        await click_close(sw, '[data-act="settings-close"]')
         await dock.wait_for_timeout(200)
         await dock.click('[data-act="hide-all"]')
         await prog.wait_for_timeout(1200)
         await dock.locator('.slot').nth(1).click()
         sw = await open_settings()
         await sw.click('[data-act="logo-remove"]')
-        await sw.click('[data-act="settings-close"]')
+        await click_close(sw, '[data-act="settings-close"]')
         # Review fixes: a combined slot whose partner was deleted says so (instead of showing a partner it no longer has)
         n0 = await dock.locator('.slot').count()
         await dock.click('.slots-label + .row [data-act="slot-add"]')
@@ -847,7 +857,7 @@ async def main():
         if await sw.get_attribute('[data-act="combine"]', 'aria-checked') != 'true':
             await sw.click('[data-act="combine"]')
         await sw.select_option('[data-combine-partner]', partner_id)
-        await sw.click('[data-act="settings-close"]')
+        await click_close(sw, '[data-act="settings-close"]')
         await dock.locator('.slot').nth(n0).click()
         sw = await open_settings()
         await sw.click('[data-act="slot-delete"]')
@@ -855,7 +865,7 @@ async def main():
         sw = await open_settings()
         check('Missing combine partner is shown as missing', await sw.locator('.warn:has-text("is gone")').count() == 1 and await sw.input_value('[data-combine-partner]') == '')
         await sw.click('[data-act="combine"]')
-        await sw.click('[data-act="settings-close"]')
+        await click_close(sw, '[data-act="settings-close"]')
         # While one slot is on air, selecting another offers Show to Program (replaces it)
         await dock.locator('.slot').nth(1).click()
         await dock.click('[data-act="show"]')
@@ -876,7 +886,7 @@ async def main():
             await sw.click('[data-act="combine"]')
         await sw.select_option('[data-combine-partner]', index=0)
         await sw.click('[data-act="layout"][data-v="side"]')
-        await sw.click('[data-act="settings-close"]')
+        await click_close(sw, '[data-act="settings-close"]')
         gw = await open_general('queue')
         await gw.click('[data-act="queue-start"]')
         await prog.wait_for_timeout(1500)
@@ -887,14 +897,14 @@ async def main():
         await prog.wait_for_timeout(1500)
         sw = await open_settings()
         await sw.click('[data-act="combine"]')
-        await sw.click('[data-act="settings-close"]')
+        await click_close(sw, '[data-act="settings-close"]')
         # Ready-made themes and templates
         sw = await open_settings()
         groups_t = await sw.eval_on_selector_all('[data-theme-pick] optgroup', 'e => e.map(x => x.label)')
         check('Theme dropdown has Ready-made themes', groups_t[0] == 'Ready-made' and await sw.locator('[data-theme-pick] optgroup[label="Ready-made"] option').count() == 6, str(groups_t))
         check('Templates grid has Built-in, Ready-made, Yours', await sw.locator('.tpl[data-v^="pb_"]').count() == 6)
         await sw.click('.tpl[data-v="pb_news"]')
-        await sw.click('[data-act="settings-close"]')
+        await click_close(sw, '[data-act="settings-close"]')
         await dock.wait_for_timeout(200)
         check('Ready-made template named in the slot list', 'News Bar' in await dock.locator('.slot.sel .sub').inner_text() if await dock.locator('.slot.sel .sub').count() else True)
         await dock.click('[data-act="show"]')
@@ -916,7 +926,7 @@ async def main():
         cw = await pi.value
         await cw.wait_for_selector('[data-tplname]')
         check('Copy a ready-made template opens an editable copy', await cw.input_value('[data-tplname]') == 'Rounded Card (copy)' and await cw.input_value('[data-tdef="radius"]') == '18')
-        await cw.click('[data-act="tpl-close"]')
+        await click_close(cw, '[data-act="tpl-close"]')
         await close_general(gw)
         check('No JavaScript errors', not errors, '; '.join(errors))
         await browser.close()

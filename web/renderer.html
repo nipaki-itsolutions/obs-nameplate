@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nameplate – Renderer</title>
+<script src="shared.js"></script>
+<style>
+  html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; width: 100%; height: 100%; }
+  #stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+  body.preview { background:
+      linear-gradient(45deg, #23262d 25%, transparent 25%), linear-gradient(-45deg, #23262d 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #23262d 75%), linear-gradient(-45deg, transparent 75%, #23262d 75%);
+    background-size: 40px 40px; background-position: 0 0, 0 20px, 20px -20px, -20px 0; background-color: #2a2e36; }
+  #safe { position: absolute; left: 96px; top: 54px; right: 96px; bottom: 54px; border: 2px dashed rgba(138,180,255,.35); display: none; pointer-events: none; }
+  body.preview #safe { display: block; }
+
+  /* ---------- Lower third ---------- */
+  .lt { position: absolute; display: flex; --k: 1; }
+  .lt.layout-side { flex-direction: row; align-items: flex-end; gap: calc(28px * var(--k)); }
+  .lt.layout-stack, .lt.layout-single, .lt.layout-one { flex-direction: column; gap: calc(12px * var(--k)); }
+  .card { display: flex; align-items: stretch; position: relative; isolation: isolate; }
+  .bar { width: calc(10px * var(--k)); background: var(--accent); flex-shrink: 0; }
+  .pin { display: none; }
+  .logo-wrap { display: flex; align-items: center; justify-content: center; padding: 0 calc(16px * var(--k)); }
+  .logo-wrap img { max-height: calc(88px * var(--k) * var(--logo-k, 1)); max-width: calc(220px * var(--k) * var(--logo-k, 1)); display: block; }
+  .txt { display: flex; flex-direction: column; align-items: flex-start; }
+  .name, .title { white-space: nowrap; }
+  .name { font-family: var(--name-font), 'Space Grotesk', sans-serif; font-weight: 700; font-size: calc(46px * var(--k)); line-height: 1.12;
+    padding: calc(14px * var(--k)) calc(32px * var(--k)) calc(10px * var(--k)); background: var(--name-bg); color: var(--name-color); }
+  .title { font-family: var(--title-font), 'Inter', sans-serif; font-weight: 500; font-size: calc(23px * var(--k)); line-height: 1.25;
+    padding: calc(9px * var(--k)) calc(32px * var(--k)); background: var(--title-bg); color: var(--title-color); }
+  .amp { color: var(--accent); }
+  .title:empty, .name:empty { display: none; }   /* nothing typed → nothing drawn */
+
+  /* Clean Bar */
+  .tpl-clean .logo-wrap { background: var(--title-bg); }
+
+  /* Slide Wipe */
+  .tpl-wipe .bar { display: none; }
+  .tpl-wipe .card { background: var(--name-bg); border-bottom: calc(6px * var(--k)) solid var(--accent); }
+  .tpl-wipe .name { background: none; padding-bottom: calc(4px * var(--k)); }
+  .tpl-wipe .title { background: none; padding-top: 0; padding-bottom: calc(14px * var(--k)); font-weight: 700; text-transform: uppercase; letter-spacing: .08em; font-size: calc(19px * var(--k)); }
+
+  /* Ticker Alert */
+  .tpl-ticker .bar { display: none; }
+  .tpl-ticker .txt { flex-direction: row; align-items: stretch; }
+  .tpl-ticker .name { display: flex; align-items: center; font-size: calc(30px * var(--k)); text-transform: uppercase; letter-spacing: .04em; padding: calc(14px * var(--k)) calc(28px * var(--k)); }
+  .tpl-ticker .title { display: flex; align-items: center; min-width: calc(900px * var(--k)); font-size: calc(28px * var(--k)); padding: calc(14px * var(--k)) calc(28px * var(--k)); }
+  .tpl-ticker .logo-wrap { background: var(--title-bg); }
+
+  /* Social Pill */
+  .tpl-pill .card { background: var(--name-bg); border-radius: 999px; align-items: center; padding: calc(8px * var(--k)) calc(36px * var(--k)) calc(8px * var(--k)) calc(8px * var(--k)); }
+  .tpl-pill .bar { width: calc(64px * var(--k)); height: calc(64px * var(--k)); border-radius: 50%; }
+  .tpl-pill .logo-wrap { padding: 0 0 0 calc(12px * var(--k)); }
+  .tpl-pill .logo-wrap img { max-height: calc(56px * var(--k) * var(--logo-k, 1)); border-radius: 50%; }
+  .tpl-pill .name { background: none; font-size: calc(32px * var(--k)); padding: calc(4px * var(--k)) 0 0 calc(18px * var(--k)); }
+  .tpl-pill .title { background: none; font-size: calc(19px * var(--k)); padding: 0 0 calc(4px * var(--k)) calc(18px * var(--k)); font-weight: 600; }
+
+  /* Location Tag */
+  .tpl-location .bar { display: none; }
+  .tpl-location .card { background: var(--name-bg); border-radius: calc(10px * var(--k)); align-items: center; padding: 0 calc(26px * var(--k)) 0 calc(20px * var(--k)); }
+  .tpl-location .pin { display: block; width: calc(34px * var(--k)); height: calc(34px * var(--k)); color: var(--name-color); flex-shrink: 0; }
+  .tpl-location .name { background: none; font-size: calc(28px * var(--k)); padding: calc(12px * var(--k)) 0 0 calc(14px * var(--k)); }
+  .tpl-location .title { background: none; font-size: calc(17px * var(--k)); padding: 0 0 calc(12px * var(--k)) calc(14px * var(--k)); opacity: .85; font-weight: 600; }
+
+  /* Glass Card */
+  .tpl-glass .bar { display: none; }
+  .tpl-glass .card { border-radius: calc(16px * var(--k)); overflow: hidden; border-top: calc(5px * var(--k)) solid var(--accent);
+    -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+  .tpl-glass .card::before { content: ''; position: absolute; inset: 0; background: var(--name-bg); opacity: .62; z-index: -1; }
+  .tpl-glass .name { background: none; padding-top: calc(18px * var(--k)); }
+  .tpl-glass .title { background: none; padding-bottom: calc(18px * var(--k)); }
+
+  /* Custom templates (template builder): classes c-* and variables --c-* set from the template definition */
+  .tpl-custom .card { border-radius: calc(var(--c-radius, 0px) * var(--k)); overflow: hidden; box-shadow: var(--c-shadow, none); }
+  .tpl-custom .bar { width: calc(var(--c-acc, 10px) * var(--k)); }
+  .tpl-custom.c-acc-top .bar, .tpl-custom.c-acc-bottom .bar, .tpl-custom.c-acc-none .bar { display: none; }
+  .tpl-custom.c-acc-top .card { border-top: calc(var(--c-acc, 10px) * var(--k)) solid var(--accent); }
+  .tpl-custom.c-acc-bottom .card { border-bottom: calc(var(--c-acc, 10px) * var(--k)) solid var(--accent); }
+  .tpl-custom.c-acc-dot .card { align-items: center; }
+  .tpl-custom.c-acc-dot .bar { width: calc(var(--c-acc, 10px) * 3 * var(--k)); height: calc(var(--c-acc, 10px) * 3 * var(--k)); border-radius: 50%;
+    margin: 0 calc(6px * var(--k)) 0 calc(12px * var(--k)); }
+  .tpl-custom .name { font-weight: var(--c-name-w, 700);
+    padding: calc(14px * var(--k) * var(--c-pad, 1)) calc(32px * var(--k) * var(--c-pad, 1)) calc(10px * var(--k) * var(--c-pad, 1)); }
+  .tpl-custom .title { font-weight: var(--c-title-w, 500); letter-spacing: var(--c-title-ls, 0);
+    padding: calc(9px * var(--k) * var(--c-pad, 1)) calc(32px * var(--k) * var(--c-pad, 1)); }
+  .tpl-custom.c-name-upper .name { text-transform: uppercase; }
+  .tpl-custom.c-title-upper .title { text-transform: uppercase; }
+  .tpl-custom.c-single .card { background: var(--name-bg); }
+  .tpl-custom.c-single .name, .tpl-custom.c-single .title { background: none; }
+  .tpl-custom.c-inline .txt { flex-direction: row; align-items: stretch; }
+  .tpl-custom.c-inline .name, .tpl-custom.c-inline .title { display: flex; align-items: center; }
+  .tpl-custom.c-text-center .txt { align-items: center; text-align: center; }
+  .tpl-custom.c-text-right .txt { align-items: flex-end; text-align: right; }
+  .tpl-custom.c-inline.c-text-center .txt { justify-content: center; }
+  .tpl-custom.c-inline.c-text-right .txt { justify-content: flex-end; }
+  .tpl-custom .txt { flex-grow: 1; }
+  .tpl-custom.c-clogo-first .card:not(:first-child) .logo-wrap,
+  .tpl-custom.c-clogo-last .card:not(:last-child) .logo-wrap,
+  .tpl-custom.c-clogo-none .card .logo-wrap,
+  .tpl-custom.c-clogo-first .logo-wrap.logo2,
+  .tpl-custom.c-clogo-last .card:only-child .logo-wrap:not(.logo2) { display: none; }   /* logo once (or hidden) when 2 names are combined */
+  .tpl-custom.c-logo-right .logo-wrap.logo2, .tpl-custom .logo-wrap.logo2 { order: 3; }
+  .tpl-custom.c-logo-right .txt { order: 1; }
+  .tpl-custom.c-logo-right .logo-wrap { order: 2; }
+  .tpl-custom.c-glass .card { -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+</style>
+</head>
+<body>
+<div id="stage"><div id="safe"></div><div id="lt" class="lt"></div></div>
+<script>
+(function () {
+  'use strict';
+  const params = new URLSearchParams(location.search);
+  const PREVIEW = params.get('preview') === '1';            // the small preview inside the dock
+  /* "Show to Preview" was removed in v1.2 (the slot settings window has the preview). A browser source that still
+     uses the old ?output=preview URL must stay empty — if it acted as a Program renderer, the graphic and its
+     sound would play twice on air. */
+  if (params.get('output') === 'preview') return;
+  if (PREVIEW) document.body.classList.add('preview');
+
+
+  const stage = document.getElementById('stage');
+  const root = document.getElementById('lt');
+  const PIN = '<svg class="pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.6"></circle></svg>';
+
+  /* Scale the 1920×1080 stage to whatever size the browser source is. */
+  let scaleK = 1;
+  function fit() {
+    scaleK = Math.min(window.innerWidth / 1920, window.innerHeight / 1080) || 1;
+    stage.style.transform = 'scale(' + scaleK + ')';
+  }
+  window.addEventListener('resize', fit); fit();
+
+  /* ---------- Fonts ---------- */
+  const loadedFonts = new Set();
+  function ensureFont(family) {
+    if (!family || loadedFonts.has(family) || !LT.FONTS[family]) return;
+    loadedFonts.add(family);
+    const l = document.createElement('link');
+    l.rel = 'stylesheet';
+    l.href = 'https://fonts.googleapis.com/css2?family=' + encodeURIComponent(family).replace(/%20/g, '+') + ':wght@' + LT.FONTS[family] + '&display=swap';
+    document.head.appendChild(l);
+  }
+  const customFontEl = document.createElement('style'); document.head.appendChild(customFontEl);
+  let customFontKey = '';
+  function applyCustomFonts(fonts) {
+    const key = (fonts || []).map((f) => f.family + ':' + (f.dataUrl || '').length).join('|');
+    if (key === customFontKey) return;
+    customFontKey = key;
+    customFontEl.textContent = (fonts || []).map((f) =>
+      "@font-face{font-family:'" + String(f.family).replace(/'/g, '') + "';src:url(" + f.dataUrl + ");font-display:block}").join('\n');
+  }
+
+  /* ---------- Build ---------- */
+  function build(p) {
+    const s = LT.normalizeStyle(p.style);
+    ensureFont(s.nameFont); ensureFont(s.titleFont);
+    applyCustomFonts(p.fonts);
+    let items = (p.items || []).slice(0, 2);
+    const combined = items.length > 1;
+    let layout = combined ? (p.layout || 'side') : 'single';
+    if (layout === 'one' && combined) {
+      // One line = one box "A & B": first name's logo on the left, second name's logo on the right.
+      const tsep = LT.TITLE_SEPS.includes(p.titleSep) ? p.titleSep : '|';
+      items = [{ name: items[0].name, name2: items[1].name, title: [items[0].title, items[1].title].filter(Boolean).join(tsep === ',' ? ', ' : '  ' + tsep + '  '),
+        logo: 'logo' in items[0] ? items[0].logo : undefined, logo2: items[1].logo || null }];
+    }
+    const def = LT.isCustomTpl(s.template) && p.tplDef ? LT.normalizeTplDef(p.tplDef) : null;   // custom template (builder)
+    const tplCls = def
+      ? 'tpl-custom c-' + def.layout + ' c-' + def.boxes + ' c-acc-' + def.accent + (def.glass ? ' c-glass' : '') +
+        (def.nameUpper ? ' c-name-upper' : '') + (def.titleUpper ? ' c-title-upper' : '') +
+        ' c-text-' + def.textAlign + ' c-logo-' + def.logoPos + (combined ? ' c-clogo-' + def.combinedLogo : '')
+      : 'tpl-' + (LT.TEMPLATES.some((t) => t.id === s.template) ? s.template : 'clean');
+    root.className = 'lt ' + tplCls + ' layout-' + layout;
+    const st = root.style;
+    if (def) {
+      st.setProperty('--c-radius', (+def.radius || 0) + 'px'); st.setProperty('--c-acc', (+def.accentSize || 0) + 'px');
+      st.setProperty('--c-pad', (+def.spacing || 100) / 100); st.setProperty('--c-shadow', LT.TPL_SHADOWS[def.shadow] || 'none');
+      st.setProperty('--c-name-w', +def.nameWeight || 700); st.setProperty('--c-title-w', +def.titleWeight || 500);
+      st.setProperty('--c-title-ls', ((+def.titleSpacing || 0) / 100) + 'em');
+    }
+    st.setProperty('--k', Math.max(0.2, Math.min(4, (+s.scale || 100) / 100)));
+    st.setProperty('--logo-k', Math.max(0.3, Math.min(3, (+s.logoSize || 100) / 100)));   // Logo size (%)
+    st.setProperty('--accent', LT.rgba(s.accent, s.accentAlpha));
+    st.setProperty('--name-bg', LT.rgba(s.nameBg, s.nameBgAlpha)); st.setProperty('--name-color', LT.rgba(s.nameColor, s.nameColorAlpha));
+    st.setProperty('--title-bg', LT.rgba(s.titleBg, s.titleBgAlpha)); st.setProperty('--title-color', LT.rgba(s.titleColor, s.titleColorAlpha));
+    st.setProperty('--name-font', "'" + s.nameFont + "'"); st.setProperty('--title-font', "'" + s.titleFont + "'");
+    const pl = LT.placement(s);
+    st.left = pl.left || ''; st.right = pl.right || ''; st.top = pl.top || ''; st.bottom = pl.bottom || '';
+    st.transform = pl.transform || ''; st.transformOrigin = pl.origin || '';
+    st.alignItems = layout === 'side' ? 'flex-end' : (pl.align || 'flex-start');
+
+    root.innerHTML = '';
+    items.forEach((it) => {
+      const card = document.createElement('div'); card.className = 'card';
+      const logo = it && 'logo' in it ? it.logo : s.logo;   // per-name logo (older payloads: the style's logo)
+      card.innerHTML = '<div class="bar"></div>' + PIN +
+        (logo ? '<div class="logo-wrap"><img alt=""></div>' : '') +
+        '<div class="txt"><div class="name"></div><div class="title"></div></div>' +
+        (it.logo2 ? '<div class="logo-wrap logo2"><img alt=""></div>' : '');
+      const shadow = LT.LOGO_SHADOWS[s.logoShadow] || 'none';
+      if (logo) { const im = card.querySelector('.logo-wrap:not(.logo2) img'); im.src = logo; im.style.filter = shadow; }
+      if (it.logo2) { const im = card.querySelector('.logo2 img'); im.src = it.logo2; im.style.filter = shadow; }
+      const nm = card.querySelector('.name');
+      if (it.name2) {
+        const sep = LT.NAME_SEPS.includes(p.sep) ? p.sep : '&';
+        nm.append(document.createTextNode(it.name + (sep === ',' ? '' : ' ')));
+        const a = document.createElement('span'); a.className = 'amp'; a.textContent = sep; nm.append(a);   // accent-colored separator
+        nm.append(document.createTextNode(' ' + it.name2));
+      } else nm.textContent = it.name || '';
+      const tl = card.querySelector('.title');
+      tl.textContent = it.title || '';
+      // Font sizes chosen in the slot settings (px at 1080p) override the template; they still follow Scale (--k).
+      const ns = +s.nameSize >= 6 ? +s.nameSize : def ? +def.nameSize : 0, ts = +s.titleSize >= 6 ? +s.titleSize : def ? +def.titleSize : 0;
+      if (ns >= 6) nm.style.fontSize = 'calc(' + ns + 'px * var(--k))';
+      if (ts >= 6) tl.style.fontSize = 'calc(' + ts + 'px * var(--k))';
+      root.appendChild(card);
+    });
+    return s;
+  }
+
+  /* ---------- Animation ---------- */
+  function frames(kind) {
+    switch (kind) {
+      case 'wipe': return [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)' }];
+      case 'fade': return [{ opacity: 0 }, { opacity: 1 }];
+      case 'rise': return [{ opacity: 0, transform: 'translateY(48px)' }, { opacity: 1, transform: 'none' }];
+      case 'pop': return [{ opacity: 0, transform: 'scale(.82)' }, { opacity: 1, transform: 'none' }];
+      case 'slide-right': return [{ opacity: 0, transform: 'translateX(70px)' }, { opacity: 1, transform: 'none' }];
+      case 'drop': return [{ opacity: 0, transform: 'translateY(-48px)' }, { opacity: 1, transform: 'none' }];
+      case 'zoom': return [{ opacity: 0, transform: 'scale(1.18)' }, { opacity: 1, transform: 'none' }];
+      case 'flip': return [{ opacity: 0, transform: 'perspective(800px) rotateX(85deg)', transformOrigin: '50% 100%' },
+        { opacity: 1, transform: 'perspective(800px) rotateX(0deg)', transformOrigin: '50% 100%' }];
+      case 'blur': return [{ opacity: 0, filter: 'blur(14px)' }, { opacity: 1, filter: 'blur(0px)' }];
+      case 'wipe-up': return [{ clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(0% 0 0 0)' }];
+      case 'wipe-left': return [{ clipPath: 'inset(0 0 0 100%)' }, { clipPath: 'inset(0 0 0 0%)' }];
+      case 'wipe-down': return [{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0% 0)' }];
+      case 'wipe-center': return [{ clipPath: 'inset(0 50% 0 50%)' }, { clipPath: 'inset(0 0% 0 0%)' }];
+      case 'bounce': return [{ opacity: 0, transform: 'scale(.3)', offset: 0 }, { opacity: 1, transform: 'scale(1.08)', offset: 0.55 },
+        { transform: 'scale(.96)', offset: 0.78 }, { opacity: 1, transform: 'none', offset: 1 }];
+      case 'none': return [{ opacity: 1 }, { opacity: 1 }];
+      case 'roll': return [{ opacity: 0, transform: 'translateX(-140px) rotate(-30deg)' }, { opacity: 1, transform: 'none' }];
+      case 'speed': return [{ opacity: 0, transform: 'translateX(-200px) skewX(30deg)', offset: 0 }, { opacity: 1, transform: 'translateX(12px) skewX(-10deg)', offset: 0.6 },
+        { transform: 'translateX(-4px) skewX(4deg)', offset: 0.8 }, { opacity: 1, transform: 'none', offset: 1 }];
+      case 'typewriter': return [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)' }];
+      case 'expand': return [{ opacity: 0, transform: 'scaleX(0)', transformOrigin: '0% 50%' }, { opacity: 1, transform: 'scaleX(1)', transformOrigin: '0% 50%' }];
+      case 'expand-center': return [{ opacity: 0, transform: 'scaleX(0)', transformOrigin: '50% 50%' }, { opacity: 1, transform: 'scaleX(1)', transformOrigin: '50% 50%' }];
+      case 'swing': return [{ opacity: 0, transform: 'rotate(-14deg)', transformOrigin: '0% 0%', offset: 0 }, { opacity: 1, transform: 'rotate(5deg)', transformOrigin: '0% 0%', offset: 0.6 },
+        { transform: 'rotate(-2deg)', transformOrigin: '0% 0%', offset: 0.85 }, { opacity: 1, transform: 'rotate(0deg)', transformOrigin: '0% 0%', offset: 1 }];
+      case 'elastic': return [{ opacity: 0, transform: 'scale(.6, .6)', offset: 0 }, { opacity: 1, transform: 'scale(1.15, .85)', offset: 0.4 },
+        { transform: 'scale(.9, 1.1)', offset: 0.6 }, { transform: 'scale(1.04, .96)', offset: 0.8 }, { opacity: 1, transform: 'none', offset: 1 }];
+      default: return [{ opacity: 0, transform: 'translateX(-70px)' }, { opacity: 1, transform: 'none' }];
+    }
+  }
+  function animate(s, dir) {
+    const cards = Array.from(root.querySelectorAll('.card'));
+    const out = dir === 'out';
+    const kind = dir === 'in' ? LT.inKind(s) : LT.outKind(s);
+    const dur = Math.max(100, +((out && s.durationOut) || s.duration) || 600);
+    const easing = kind === 'typewriter' ? 'steps(18, end)' : LT.easing((out && s.easingOut) || s.easing);   // typewriter = stepped reveal
+    if (kind === 'none') return Promise.resolve();   // cut: no animation at all
+    const list = [];
+    cards.forEach((c, i) => {
+      let f = frames(kind);
+      // Out = the In animation played backwards; keyframe offsets must be mirrored too (e.g. Bounce).
+      if (dir === 'out') f = f.slice().reverse().map((k) => (k.offset == null ? k : Object.assign({}, k, { offset: 1 - k.offset })));
+      list.push(c.animate(f, { duration: dur, delay: i * 140, easing, fill: 'both' }));
+      if (dir === 'in' && kind === 'slide') {
+        const txt = c.querySelector('.txt');
+        list.push(txt.animate([{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)' }],
+          { duration: dur, delay: i * 140 + dur * 0.3, easing, fill: 'both' }));
+        const t = c.querySelector('.title');
+        list.push(t.animate([{ opacity: 0, transform: 'translateY(-10px)' }, { opacity: 1, transform: 'none' }],
+          { duration: dur * 0.8, delay: i * 140 + dur * 0.6, easing, fill: 'both' }));
+      }
+    });
+    /* Safety net: a hidden/throttled page can stop the animation clock, which would leave a Hide stuck
+       forever. After the expected time (+ margin), jump every animation to its end. */
+    if (dir === 'in') inAnims = list;
+    const maxMs = dur * 1.5 + cards.length * 140 + 400;
+    const timeout = new Promise((r) => setTimeout(r, maxMs));
+    return Promise.race([Promise.all(list.map((a) => a.finished.catch(() => {}))), timeout]).then(() => {
+      list.forEach((a) => { try { if (a.playState === 'running' || a.playState === 'paused') a.finish(); } catch (e) { /* cancelled */ } });
+    });
+  }
+
+  /* ---------- State machine ---------- */
+  let shown = null;      // payload currently on screen
+  let token = 0;         // cancels stale animations
+  function playSound(s) {
+    if (PREVIEW || !s.soundIn) return;
+    try { const a = new Audio(s.soundIn); a.volume = Math.max(0, Math.min(1, (s.volume || 70) / 100)); a.play().catch(() => {}); } catch (e) { /* ignore */ }
+  }
+  /* Taking the current lower third away when something new arrives (or Hide):
+     - still animating IN → play that entrance backwards from where it is (no jump back to fully shown);
+     - already leaving → wait for that exit instead of restarting it;
+     - fully shown → the normal Out animation. */
+  let inAnims = [];
+  let leaving = null;
+  function leave(style) {
+    if (leaving) return leaving;
+    const running = inAnims.filter((a) => a.playState === 'running' || a.playState === 'paused');
+    inAnims = [];
+    let done;
+    if (running.length) {
+      running.forEach((a) => { try { a.reverse(); } catch (e) { /* ignore */ } });
+      const maxMs = Math.max(...running.map((a) => { const t = a.effect && a.effect.getComputedTiming(); return t ? (t.endTime || 0) : 0; }), 0) + 400;
+      done = Promise.race([Promise.all(running.map((a) => a.finished.catch(() => {}))), new Promise((r) => setTimeout(r, maxMs))]);
+    } else done = animate(style, 'out');
+    leaving = done.then(() => { leaving = null; });
+    return leaving;
+  }
+  async function apply(p, instant) {
+    const my = ++token;
+    if (p && p.visible) {
+      if (shown && shown.nonce === p.nonce) { build(p); shown = p; root.style.visibility = 'visible'; return; } // live text/style update
+      if (shown && !instant) { await leave(LT.normalizeStyle(shown.style)); if (my !== token) return; }
+      const s = build(p); shown = p;
+      root.style.visibility = 'visible';
+      if (instant) return;
+      playSound(s);
+      await animate(s, 'in');
+    } else {
+      if (!shown) { root.style.visibility = 'hidden'; return; }
+      if (!instant) await leave(LT.normalizeStyle(shown.style));
+      if (my !== token) return;
+      root.style.visibility = 'hidden'; root.innerHTML = ''; shown = null;
+    }
+  }
+
+  /* Preview mode (inside the dock): always shows the slot being edited; "play" runs in → hold → out → back. */
+  async function preview(p) {
+    const my = ++token;
+    if (!p || !p.items || !p.items.length) { root.innerHTML = ''; shown = null; return; }
+    const s = build(Object.assign({}, p, { visible: true }));
+    root.style.visibility = 'visible'; shown = p;
+    const canDrag = s.posMode === 'custom';
+    root.style.cursor = canDrag ? (drag ? 'grabbing' : 'grab') : '';
+    root.style.touchAction = canDrag ? 'none' : '';
+    root.title = canDrag ? 'Drag to move' : '';
+    if (!p.play) return;
+    if (p.play !== 'out') { await animate(s, 'in'); if (my !== token) return; }        // 'in' or true (in → hold → out)
+    if (p.play === 'in') return;
+    if (p.play !== 'out') { await new Promise((r) => setTimeout(r, 1200)); if (my !== token) return; }
+    await animate(s, 'out'); if (my !== token) return;
+    if (p.play === 'out') await new Promise((r) => setTimeout(r, 500));                  // brief empty frame, then show it again
+    if (my !== token) return;
+    build(p);
+    root.querySelectorAll('.card').forEach((c) => c.getAnimations().forEach((a) => a.cancel()));
+  }
+
+  /* Drag-to-position (settings-window preview, Custom mode): the dock owns x/y; we only report where the user dragged to. */
+  let drag = null;
+  function dragPos(e) {
+    const s = LT.normalizeStyle(shown && shown.style);
+    const m = s.safeArea ? { x: 96, y: 54 } : { x: 0, y: 0 };
+    const w = root.offsetWidth, h = root.offsetHeight;
+    const clamp = (v, lo, hi) => Math.round(Math.max(lo, Math.min(Math.max(lo, hi), v)));
+    return {
+      x: clamp(drag.x0 + (e.clientX - drag.sx) / scaleK, m.x, 1920 - m.x - w),
+      y: clamp(drag.y0 + (e.clientY - drag.sy) / scaleK, m.y, 1080 - m.y - h)
+    };
+  }
+  function reportDrag(e, done) {
+    const pos = dragPos(e);
+    root.style.left = pos.x + 'px'; root.style.top = pos.y + 'px';
+    try { parent.postMessage({ __ltDrag: { x: pos.x, y: pos.y, done: !!done } }, '*'); } catch (err) { /* ignore */ }
+  }
+  if (PREVIEW) {
+    root.addEventListener('pointerdown', (e) => {
+      if (!shown || LT.normalizeStyle(shown.style).posMode !== 'custom' || e.button !== 0) return;
+      e.preventDefault();
+      drag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, x0: root.offsetLeft, y0: root.offsetTop, moved: false };
+      try { root.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+      root.style.cursor = 'grabbing';
+    });
+    root.addEventListener('pointermove', (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      drag.moved = true; reportDrag(e, false);
+    });
+    const end = (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      if (drag.moved) reportDrag(e, true);
+      drag = null; root.style.cursor = 'grab';
+    };
+    root.addEventListener('pointerup', end);
+    root.addEventListener('pointercancel', end);
+  }
+
+  const bus = LT.createBus((m) => {
+    if (PREVIEW) { if (m.type === 'preview') preview(m.payload); return; }
+    if (m.type === 'program') apply(m.payload, false);
+  });
+
+  if (!PREVIEW) {
+    const ws = params.get('ws');
+    if (ws) bus.connect(ws, params.get('pw') || '', () => {});
+    try { const last = JSON.parse(localStorage.getItem(LT.PROGRAM_KEY) || 'null'); if (last && last.visible) apply(last, true); } catch (e) { /* ignore */ }
+    bus.send('hello', { output: 'program' });
+  } else {
+    try { parent.postMessage({ __ltPreviewReady: true }, '*'); } catch (e) { /* ignore */ }
+  }
+})();
+</script>
+</body>
+</html>

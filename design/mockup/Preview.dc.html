@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nameplate – Preview without going on air</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif}
+a{color:#8AB4FF}a:hover{color:#B9D1FF}
+button{font-family:inherit;cursor:pointer}
+input{font-family:inherit}
+</style>
+</helmet>
+<div style="width:1440px;height:900px;box-sizing:border-box;background:#0F1115;color:#E6E8EC;display:flex;flex-direction:column">
+
+<div style="height:40px;flex-shrink:0;display:flex;align-items:center;gap:20px;padding:0 16px;background:#16191F;border-bottom:1px solid #262A33;font-size:13px;color:#A7ADB8">
+<span style="font-family:'Space Grotesk',sans-serif;font-weight:700;color:#E6E8EC">OBS Studio</span>
+<span>File</span><span>Edit</span><span>View</span><span>Docks</span><span>Tools</span>
+<span style="color:#8AB4FF;font-weight:600">Studio Mode: on</span>
+<div style="flex-grow:1"></div>
+<span style="display:flex;align-items:center;gap:6px;color:#FFB27A"><span style="width:8px;height:8px;border-radius:4px;background:#FF8A3D"></span>LIVE 01:24:37</span>
+</div>
+
+<div style="padding:24px 28px 0;display:flex;align-items:flex-start;gap:20px">
+
+<div style="display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;justify-content:space-between;align-items:center">
+<span style="font-size:12px;font-weight:700;letter-spacing:.08em;color:#8AB4FF">PREVIEW</span>
+<span style="font-size:12px;color:#A7ADB8">Not on air</span>
+</div>
+<div style="position:relative;width:600px;height:338px;background:#2A2F3A;border:2px solid #4F8CFF;border-radius:6px;overflow:hidden">
+<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#5D6474;font-size:13px">[ Camera feed ]</div>
+<sc-if value="{{cue}}" hint-placeholder-val="{{ true }}">
+<span style="position:absolute;left:10px;top:9px;font-size:10px;font-weight:700;letter-spacing:.08em;color:#0F1115;background:#8AB4FF;padding:4px 7px;border-radius:4px">NAMEPLATE PREVIEW</span>
+<div style="position:absolute;left:30px;bottom:30px;display:flex;align-items:stretch">
+<div style="width:4px;background:#4F8CFF"></div>
+<div style="display:flex;flex-direction:column">
+<div style="background:#FFFFFF;color:#0F1115;padding:5px 11px 4px;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:17px;line-height:1.1">{{cueName}}</div>
+<div style="background:#0F1115;color:#E6E8EC;padding:4px 11px;font-size:9px;font-weight:500;align-self:flex-start">{{cueTitle}}</div>
+</div>
+</div>
+</sc-if>
+</div>
+</div>
+
+<div style="width:120px;align-self:center;display:flex;flex-direction:column;gap:8px;align-items:stretch">
+<button style="height:40px;border-radius:8px;border:1px solid #3A404C;background:#1C2027;color:#E6E8EC;font-size:13px;font-weight:600">Transition</button>
+<span style="font-size:11px;color:#A7ADB8;text-align:center">Cut · Fade</span>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;justify-content:space-between;align-items:center">
+<span style="font-size:12px;font-weight:700;letter-spacing:.08em;color:#FF8A3D">PROGRAM</span>
+<span style="font-size:12px;color:#A7ADB8">What viewers see</span>
+</div>
+<div style="position:relative;width:600px;height:338px;background:#2A2F3A;border:2px solid #FF8A3D;border-radius:6px;overflow:hidden">
+<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#5D6474;font-size:13px">[ Camera feed ]</div>
+<div style="position:absolute;left:30px;bottom:30px;display:flex;align-items:stretch">
+<div style="width:4px;background:#4F8CFF"></div>
+<div style="display:flex;flex-direction:column">
+<div style="background:#FFFFFF;color:#0F1115;padding:5px 11px 4px;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:17px;line-height:1.1">{{airName}}</div>
+<div style="background:#0F1115;color:#E6E8EC;padding:4px 11px;font-size:9px;font-weight:500;align-self:flex-start">{{airTitle}}</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+
+<div style="flex-grow:1;padding:24px 28px 28px;display:flex;gap:20px;min-height:0">
+
+<div style="width:560px;background:#14171C;border:1px solid #262A33;border-radius:10px;padding:16px;box-sizing:border-box;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;align-items:center;justify-content:space-between">
+<span style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:15px">Nameplate</span>
+<span style="font-size:11px;font-weight:700;color:#0F1115;background:#FF8A3D;padding:2px 6px;border-radius:4px">SLOT 1 ON AIR</span>
+</div>
+<div style="display:flex;gap:10px">
+<label style="flex:1;display:flex;flex-direction:column;gap:4px;font-size:11px;color:#A7ADB8">Name<input value="{{editName}}" onChange="{{setName}}" style="padding:8px 10px;border-radius:6px;border:1px solid #2A2E37;background:#0F1115;color:#E6E8EC;font-size:13px"></label>
+<label style="flex:1;display:flex;flex-direction:column;gap:4px;font-size:11px;color:#A7ADB8">Title<input value="{{editTitle}}" onChange="{{setTitle}}" style="padding:8px 10px;border-radius:6px;border:1px solid #2A2E37;background:#0F1115;color:#E6E8EC;font-size:13px"></label>
+</div>
+<sc-if value="{{pending}}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;align-items:center;gap:10px;padding:10px;border-radius:8px;background:#2A2016;border:1px solid #5A3E22;color:#FFD2B0;font-size:12px">
+<span style="flex-grow:1">Your edits are in the preview only. Program still shows the old version.</span>
+<button onClick="{{pushLive}}" style="height:30px;padding:0 12px;border-radius:6px;border:none;background:#4F8CFF;color:#0F1115;font-size:12px;font-weight:700">Update on air</button>
+</div>
+</sc-if>
+<div style="display:flex;gap:8px;align-items:center">
+<button onClick="{{doCue}}" style="flex-grow:1;height:36px;border-radius:8px;border:1px solid #3A404C;background:#1C2027;color:#E6E8EC;font-size:13px">{{cueLabel}}</button>
+<sc-if value="{{cue}}" hint-placeholder-val="{{ true }}">
+<button onClick="{{clearCue}}" style="height:36px;padding:0 12px;border-radius:8px;border:1px solid #3A404C;background:#1C2027;color:#E6E8EC;font-size:13px">Clear</button>
+</sc-if>
+<label style="display:flex;align-items:center;gap:8px;font-size:12px;color:#C9CED7"><input type="checkbox" checked="{{sample}}" onChange="{{toggleSample}}" style="width:16px;height:16px;accent-color:#4F8CFF">Sample text</label>
+</div>
+<div style="display:flex;gap:8px">
+<button style="flex-grow:1;height:44px;border-radius:8px;border:none;background:#FF8A3D;color:#0F1115;font-size:14px;font-weight:700">Hide (Ctrl+H)</button>
+<button style="width:100px;height:44px;border-radius:8px;border:1px solid #3A404C;background:#1C2027;color:#E6E8EC;font-size:13px;font-weight:600">Hide all</button>
+</div>
+</div>
+
+<div style="flex-grow:1;background:#16191F;border:1px solid #262A33;border-radius:10px;padding:16px 18px;box-sizing:border-box;display:flex;flex-direction:column;gap:12px">
+<span style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:15px">Settings</span>
+<span style="font-size:11px;font-weight:600;letter-spacing:.08em;color:#A7ADB8">BROWSER SOURCES</span>
+<div style="display:flex;flex-direction:column;gap:4px;font-size:12px">
+<b>Program (on air)</b>
+<code style="font-family:ui-monospace,monospace;font-size:11px;background:#0F1115;padding:6px 8px;border-radius:4px;color:#C9CED7">file:///C:/OBS/obs-nameplate/renderer.html</code>
+</div>
+<div style="display:flex;flex-direction:column;gap:4px;font-size:12px">
+<b>OBS Preview only (Studio Mode)</b>
+<code style="font-family:ui-monospace,monospace;font-size:11px;background:#0F1115;padding:6px 8px;border-radius:4px;color:#C9CED7">file:///C:/OBS/obs-nameplate/renderer.html?output=preview</code>
+<span style="color:#A7ADB8">Hides itself automatically when its scene is on Program.</span>
+</div>
+<span style="font-size:11px;font-weight:600;letter-spacing:.08em;color:#A7ADB8;margin-top:4px">EDITING WHILE ON AIR</span>
+<label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#C9CED7"><input type="checkbox" checked="{{hold}}" onChange="{{toggleHold}}" style="width:16px;height:16px;accent-color:#4F8CFF">Hold my edits until I press “Update on air”</label>
+<span style="font-size:12px;color:#A7ADB8">Off (default): edits show on Program right away. Use Show to Preview to check first.</span>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.state = { cue: true, sample: false, hold: false,
+      airName: 'Maria Santos', airTitle: 'Host · Morning Show',
+      editName: 'Maria Santos', editTitle: 'Host · Morning Show' };
+  }
+  renderVals() {
+    const st = this.state;
+    const pending = st.hold && (st.editName !== st.airName || st.editTitle !== st.airTitle);
+    const edit = (patch) => this.setState(!st.hold ? { ...patch, airName: patch.editName ?? st.editName, airTitle: patch.editTitle ?? st.editTitle } : patch);
+    return {
+      cue: st.cue, sample: st.sample, hold: st.hold, pending,
+      editName: st.editName, editTitle: st.editTitle,
+      airName: st.airName, airTitle: st.airTitle,
+      cueName: st.sample ? 'Juan Dela Cruz' : st.editName,
+      cueTitle: st.sample ? 'Sample Title · Your Organization' : st.editTitle,
+      cueLabel: st.cue ? 'Update Preview' : 'Show to Preview',
+      setName: (e) => edit({ editName: e.target.value }),
+      setTitle: (e) => edit({ editTitle: e.target.value }),
+      pushLive: () => this.setState({ airName: st.editName, airTitle: st.editTitle }),
+      doCue: () => this.setState({ cue: true }),
+      clearCue: () => this.setState({ cue: false }),
+      toggleSample: () => this.setState({ sample: !st.sample }),
+      toggleHold: () => this.setState({ hold: !st.hold, airName: st.hold ? st.editName : st.airName, airTitle: st.hold ? st.editTitle : st.airTitle })
+    };
+  }
+}
+</script>
+</body>
+</html>

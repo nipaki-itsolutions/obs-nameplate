@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nameplate – Control dock</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif}
+a{color:#8AB4FF}a:hover{color:#B9D1FF}
+button{font-family:inherit;cursor:pointer}
+input,select{font-family:inherit}
+</style>
+</helmet>
+<div style="width:1440px;height:900px;box-sizing:border-box;background:#0F1115;color:#E6E8EC;display:flex;flex-direction:column">
+
+<div style="height:40px;flex-shrink:0;display:flex;align-items:center;gap:20px;padding:0 16px;background:#16191F;border-bottom:1px solid #262A33;font-size:13px;color:#A7ADB8">
+<span style="font-family:'Space Grotesk',sans-serif;font-weight:700;color:#E6E8EC">OBS Studio</span>
+<span>File</span><span>Edit</span><span>View</span><span>Docks</span><span>Tools</span>
+<div style="flex-grow:1"></div>
+<span style="display:flex;align-items:center;gap:6px;color:#FFB27A"><span style="width:8px;height:8px;border-radius:4px;background:#FF8A3D"></span>LIVE 01:24:37</span>
+</div>
+
+<div style="flex-grow:1;display:flex;min-height:0">
+
+<div style="flex-grow:1;display:flex;flex-direction:column;gap:16px;padding:20px;min-width:0">
+<div style="display:flex;align-items:center;justify-content:space-between">
+<span style="font-size:12px;font-weight:600;letter-spacing:.08em;color:#A7ADB8">PROGRAM</span>
+<span style="font-size:12px;color:#A7ADB8">Scene: Interview · 1920×1080</span>
+</div>
+
+<div style="position:relative;width:944px;height:531px;background:#2A2F3A;border:1px solid #333845;border-radius:6px;overflow:hidden">
+<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#5D6474;font-size:14px">[ Camera feed ]</div>
+<div style="position:absolute;left:47px;top:26px;right:47px;bottom:26px;border:1px dashed #4A5162;border-radius:2px"></div>
+<sc-if value="{{showSingle}}" hint-placeholder-val="{{ true }}">
+<div style="position:absolute;left:64px;bottom:56px;display:flex;align-items:stretch">
+<div style="width:8px;background:{{accent}}"></div>
+<div style="display:flex;flex-direction:column">
+<div style="background:#FFFFFF;color:#0F1115;padding:10px 22px 8px;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:30px;line-height:1.1">{{cur.name}}</div>
+<div style="background:#0F1115;color:#E6E8EC;padding:7px 22px;font-size:15px;font-weight:500;align-self:flex-start">{{cur.title}}</div>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{showPair}}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;left:64px;bottom:56px;display:flex;gap:{{pairGap}};{{pairDir}}">
+<sc-for list="{{pair}}" as="p" hint-placeholder-count="2">
+<div style="display:flex;align-items:stretch">
+<div style="width:8px;background:{{accent}}"></div>
+<div style="display:flex;flex-direction:column">
+<div style="background:#FFFFFF;color:#0F1115;padding:9px 20px 7px;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:26px;line-height:1.1">{{p.name}}</div>
+<div style="background:#0F1115;color:#E6E8EC;padding:6px 20px;font-size:14px;font-weight:500;align-self:flex-start">{{p.title}}</div>
+</div>
+</div>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{showOne}}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;left:64px;bottom:56px;display:flex;align-items:stretch">
+<div style="width:8px;background:{{accent}}"></div>
+<div style="display:flex;flex-direction:column">
+<div style="background:#FFFFFF;color:#0F1115;padding:10px 22px 8px;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:30px;line-height:1.1">{{cur.name}} <span style="color:{{accent}}">&amp;</span> {{second.name}}</div>
+<div style="background:#0F1115;color:#E6E8EC;padding:7px 22px;font-size:15px;font-weight:500;align-self:flex-start">{{cur.title}}  |  {{second.title}}</div>
+</div>
+</div>
+</sc-if>
+</div>
+
+<div style="display:flex;gap:16px;align-items:stretch">
+<div style="flex-grow:1;background:#16191F;border:1px solid #262A33;border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;justify-content:space-between;align-items:center">
+<span style="font-size:12px;font-weight:600;letter-spacing:.08em;color:#A7ADB8">QUEUE · AUTO-ROTATE</span>
+<span style="font-size:12px;color:#8AB4FF">Every 20 s · Loop</span>
+</div>
+<div style="display:flex;gap:8px">
+<sc-for list="{{queue}}" as="q" hint-placeholder-count="4">
+<div style="flex:1;padding:8px 10px;border-radius:6px;background:#1C2027;border:1px solid #2A2E37;font-size:12px;color:#C9CED7">{{q.label}}</div>
+</sc-for>
+</div>
+</div>
+<div style="width:220px;background:#16191F;border:1px solid #262A33;border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:6px;font-size:12px;color:#A7ADB8">
+<span style="font-weight:600;letter-spacing:.08em">STATUS</span>
+<span>Auto-hide in <b style="color:#E6E8EC">{{cur.hide}} s</b></span>
+<span>Hotkey <b style="color:#E6E8EC">{{cur.key}}</b></span>
+<span>Group <b style="color:#E6E8EC">{{groupName}}</b></span>
+</div>
+</div>
+</div>
+
+<div style="width:448px;flex-shrink:0;background:#14171C;border-left:1px solid #262A33;display:flex;flex-direction:column;min-height:0">
+<div style="display:flex;align-items:center;justify-content:space-between;padding:14px 16px 10px">
+<span style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:16px">Nameplate</span>
+<div style="display:flex;gap:6px">
+<button aria-label="Import package" style="width:32px;height:32px;border-radius:6px;border:1px solid #2A2E37;background:#1C2027;color:#C9CED7;display:flex;align-items:center;justify-content:center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"></path></svg></button>
+<button aria-label="Export package" style="width:32px;height:32px;border-radius:6px;border:1px solid #2A2E37;background:#1C2027;color:#C9CED7;display:flex;align-items:center;justify-content:center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21V9M7 14l5-5 5 5M4 3h16"></path></svg></button>
+<button aria-label="Settings" style="width:32px;height:32px;border-radius:6px;border:1px solid #2A2E37;background:#1C2027;color:#C9CED7;display:flex;align-items:center;justify-content:center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 9 4.6V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 21 9h.1a2 2 0 1 1 0 4H21a1.7 1.7 0 0 0-1.6 2z"></path></svg></button>
+</div>
+</div>
+
+<div style="display:flex;gap:4px;padding:0 16px;border-bottom:1px solid #262A33;font-size:13px">
+<a href="#" style="padding:8px 10px;color:#E6E8EC;border-bottom:2px solid #4F8CFF;text-decoration:none;font-weight:600">Slots</a>
+<a href="Style.dc.html" style="padding:8px 10px;color:#A7ADB8;text-decoration:none">Style</a>
+<a href="#" style="padding:8px 10px;color:#A7ADB8;text-decoration:none">Guests</a>
+<a href="#" style="padding:8px 10px;color:#A7ADB8;text-decoration:none">Queue</a>
+<a href="#" style="padding:8px 10px;color:#A7ADB8;text-decoration:none">Triggers</a>
+</div>
+
+<div style="padding:12px 16px 0;display:flex;flex-direction:column;gap:8px;position:relative">
+<div style="display:flex;align-items:center;justify-content:space-between">
+<span style="font-size:11px;font-weight:600;letter-spacing:.08em;color:#A7ADB8">EVENT GROUP</span>
+<button onClick="{{toggleMenu}}" aria-label="Group options" style="height:26px;padding:0 10px;border-radius:6px;border:1px solid #3A404C;background:#1C2027;color:#C9CED7;font-size:12px">Group options ▾</button>
+</div>
+<div style="display:flex;gap:6px;flex-wrap:wrap">
+<sc-for list="{{groups}}" as="gr" hint-placeholder-count="3">
+<button onClick="{{gr.pick}}" style="height:32px;padding:0 12px;border-radius:16px;border:1px solid;font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px;{{gr.fill}}">{{gr.name}}<span style="font-weight:500;opacity:.75">{{gr.count}}</span></button>
+</sc-for>
+<button style="height:32px;padding:0 12px;border-radius:16px;border:1px dashed #3A404C;background:transparent;color:#A7ADB8;font-size:12px">+ New group</button>
+</div>
+<sc-if value="{{menu}}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;right:16px;top:44px;z-index:5;width:220px;background:#1C2027;border:1px solid #3A404C;border-radius:8px;padding:6px;display:flex;flex-direction:column;box-shadow:0 8px 24px rgba(0,0,0,.45)">
+<button onClick="{{openRename}}" style="text-align:left;padding:8px 10px;border:none;border-radius:6px;background:transparent;color:#E6E8EC;font-size:13px">Rename group…</button>
+<button onClick="{{openDup}}" style="text-align:left;padding:8px 10px;border:none;border-radius:6px;background:transparent;color:#E6E8EC;font-size:13px">Duplicate &amp; rename…</button>
+<button onClick="{{startPick}}" style="text-align:left;padding:8px 10px;border:none;border-radius:6px;background:transparent;color:#E6E8EC;font-size:13px">Copy slots to another group…</button>
+<button onClick="{{toggleMenu}}" style="text-align:left;padding:8px 10px;border:none;border-radius:6px;background:transparent;color:#E6E8EC;font-size:13px">Set default style for group</button>
+<button onClick="{{toggleMenu}}" style="text-align:left;padding:8px 10px;border:none;border-radius:6px;background:transparent;color:#E6E8EC;font-size:13px">Link to OBS scene collection</button>
+<button onClick="{{toggleMenu}}" style="text-align:left;padding:8px 10px;border:none;border-radius:6px;background:transparent;color:#E6E8EC;font-size:13px">Export this group (.l3pack)</button>
+<button onClick="{{toggleMenu}}" style="text-align:left;padding:8px 10px;border:none;border-radius:6px;background:transparent;color:#FFB27A;font-size:13px">Archive group</button>
+</div>
+</sc-if>
+<sc-if value="{{showDialog}}" hint-placeholder-val="{{ false }}">
+<div role="dialog" aria-label="{{dialogTitle}}" style="position:absolute;left:16px;right:16px;top:40px;z-index:6;background:#1C2027;border:1px solid #4F8CFF;border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:12px;box-shadow:0 12px 32px rgba(0,0,0,.55)">
+<span style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:15px">{{dialogTitle}}</span>
+<label style="display:flex;flex-direction:column;gap:4px;font-size:11px;color:#A7ADB8">Group name<input value="{{dialogName}}" onChange="{{setDialogName}}" style="padding:9px 10px;border-radius:6px;border:1px solid #3A404C;background:#0F1115;color:#E6E8EC;font-size:13px"></label>
+<sc-if value="{{isDup}}" hint-placeholder-val="{{ true }}">
+<label style="display:flex;align-items:center;gap:8px;font-size:12px;color:#C9CED7"><input type="checkbox" checked="{{includeSlots}}" onChange="{{toggleInclude}}" style="width:16px;height:16px;accent-color:#4F8CFF">{{includeLabel}}</label>
+</sc-if>
+<div style="display:flex;gap:8px;justify-content:flex-end">
+<button onClick="{{cancelDialog}}" style="height:36px;padding:0 14px;border-radius:8px;border:1px solid #3A404C;background:#14171C;color:#E6E8EC;font-size:13px">Cancel</button>
+<button onClick="{{confirmDialog}}" style="height:36px;padding:0 16px;border-radius:8px;border:none;background:#4F8CFF;color:#0F1115;font-size:13px;font-weight:700">{{dialogBtn}}</button>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{hasToast}}" hint-placeholder-val="{{ false }}">
+<div role="status" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:8px;background:#16302A;border:1px solid #2BC48A;font-size:12px;color:#B8F0D8">
+<span>{{toast}}</span>
+<sc-if value="{{canUndo}}" hint-placeholder-val="{{ false }}"><button onClick="{{undo}}" style="height:24px;padding:0 9px;border-radius:6px;border:1px solid #2BC48A;background:transparent;color:#B8F0D8;font-size:12px;font-weight:600">Undo</button></sc-if>
+<button onClick="{{closeToast}}" aria-label="Dismiss" style="width:24px;height:24px;border:none;background:transparent;color:#B8F0D8;font-size:14px">×</button>
+</div>
+</sc-if>
+</div>
+
+<div style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px 0">
+<span style="font-size:11px;font-weight:600;letter-spacing:.08em;color:#A7ADB8">SLOTS</span>
+<div style="display:flex;gap:6px">
+<sc-if value="{{picking}}" hint-placeholder-val="{{ false }}">
+<button onClick="{{selectAll}}" style="height:26px;padding:0 10px;border-radius:6px;border:1px solid #3A404C;background:#1C2027;color:#C9CED7;font-size:12px">{{selectAllLabel}}</button>
+</sc-if>
+<button onClick="{{togglePick}}" style="height:26px;padding:0 10px;border-radius:6px;border:1px solid #3A404C;background:#1C2027;color:#C9CED7;font-size:12px">{{selectLabel}}</button>
+</div>
+</div>
+
+<div style="flex-grow:1;overflow:auto;padding:12px 16px;display:flex;flex-direction:column;gap:6px">
+<sc-for list="{{slots}}" as="s" hint-placeholder-count="6">
+<button onClick="{{s.pick}}" draggable="true" onDragStart="{{s.dragStart}}" onDragOver="{{s.dragOver}}" onDrop="{{s.drop}}" onDragEnd="{{dragEnd}}" aria-pressed="{{s.checked}}" aria-label="Slot {{s.num}}, {{s.name}}" style="display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;border:1px solid;text-align:left;color:#E6E8EC;cursor:grab;{{s.rowStyle}}">
+<sc-if value="{{s.picking}}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="width:18px;height:18px;border-radius:4px;border:2px solid;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;{{s.box}}">✓</span></sc-if>
+<svg width="14" height="18" viewBox="0 0 14 18" fill="#6B7280" aria-hidden="true" style="flex-shrink:0"><circle cx="4" cy="3" r="1.6"></circle><circle cx="10" cy="3" r="1.6"></circle><circle cx="4" cy="9" r="1.6"></circle><circle cx="10" cy="9" r="1.6"></circle><circle cx="4" cy="15" r="1.6"></circle><circle cx="10" cy="15" r="1.6"></circle></svg>
+<span style="width:24px;height:24px;border-radius:6px;background:#262B35;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;flex-shrink:0">{{s.num}}</span>
+<span style="display:flex;flex-direction:column;flex-grow:1;min-width:0">
+<span style="font-size:13px;font-weight:600">{{s.name}}</span>
+<span style="font-size:12px;color:#A7ADB8">{{s.title}} · {{s.tpl}}</span>
+</span>
+<sc-if value="{{s.isLive}}" hint-placeholder-val="{{ false }}"><span style="font-size:11px;font-weight:700;color:#0F1115;background:#FF8A3D;padding:2px 6px;border-radius:4px">ON AIR</span></sc-if>
+<sc-if value="{{s.isSecond}}" hint-placeholder-val="{{ false }}"><span style="font-size:11px;font-weight:700;color:#0F1115;background:#8AB4FF;padding:2px 6px;border-radius:4px">+ PAIRED</span></sc-if>
+<span style="font-size:11px;color:#C9CED7;border:1px solid #3A404C;padding:2px 6px;border-radius:4px;font-family:ui-monospace,monospace">{{s.key}}</span>
+</button>
+</sc-for>
+<button style="margin-top:4px;padding:9px;border-radius:8px;border:1px dashed #3A404C;background:transparent;color:#A7ADB8;font-size:13px">+ Add slot</button>
+</div>
+
+<sc-if value="{{picking}}" hint-placeholder-val="{{ false }}">
+<div style="border-top:1px solid #262A33;padding:14px 16px;display:flex;flex-direction:column;gap:10px;background:#16191F">
+<div style="display:flex;justify-content:space-between;align-items:center">
+<span style="font-size:13px;font-weight:600">{{pickedLabel}}</span>
+<span style="font-size:11px;color:#A7ADB8">Copies keep name, title, style and timer</span>
+</div>
+<sc-for list="{{targets}}" as="t" hint-placeholder-count="2">
+<div style="display:flex;align-items:center;gap:8px">
+<span style="flex-grow:1;font-size:13px;color:#C9CED7">{{t.name}}</span>
+<button onClick="{{t.copy}}" disabled="{{notHasPicked}}" style="height:34px;padding:0 14px;border-radius:8px;border:none;background:#4F8CFF;color:#0F1115;font-size:12px;font-weight:700">Copy here</button>
+<button onClick="{{t.move}}" disabled="{{notHasPicked}}" style="height:34px;padding:0 12px;border-radius:8px;border:1px solid #3A404C;background:#1C2027;color:#E6E8EC;font-size:12px">Move</button>
+</div>
+</sc-for>
+<button onClick="{{togglePick}}" style="height:36px;border-radius:8px;border:1px solid #3A404C;background:transparent;color:#C9CED7;font-size:12px">Cancel</button>
+</div>
+</sc-if>
+
+<sc-if value="{{notPicking}}" hint-placeholder-val="{{ true }}">
+<div style="border-top:1px solid #262A33;padding:14px 16px;display:flex;flex-direction:column;gap:10px;background:#16191F">
+<div style="display:flex;align-items:center;justify-content:space-between"><span style="font-size:11px;font-weight:600;letter-spacing:.08em;color:#A7ADB8">SLOT {{curNum}} SETTINGS</span><button onClick="{{resetSlot}}" aria-label="Reset slot settings" style="height:24px;padding:0 8px;border-radius:6px;border:1px solid #3A404C;background:#1C2027;color:#C9CED7;font-size:11px;display:flex;align-items:center;gap:5px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path d="M3 3v5h5"></path></svg>Reset</button></div>
+<div style="display:flex;gap:10px">
+<label style="flex:1;display:flex;flex-direction:column;gap:4px;font-size:11px;color:#A7ADB8">Name<input value="{{cur.name}}" style="padding:7px 9px;border-radius:6px;border:1px solid #2A2E37;background:#0F1115;color:#E6E8EC;font-size:13px"></label>
+<label style="flex:1;display:flex;flex-direction:column;gap:4px;font-size:11px;color:#A7ADB8">Title<input value="{{cur.title}}" style="padding:7px 9px;border-radius:6px;border:1px solid #2A2E37;background:#0F1115;color:#E6E8EC;font-size:13px"></label>
+</div>
+<div style="display:flex;gap:10px;align-items:flex-end">
+<label style="flex:1;display:flex;flex-direction:column;gap:4px;font-size:11px;color:#A7ADB8">Template<select style="padding:7px 9px;border-radius:6px;border:1px solid #2A2E37;background:#0F1115;color:#E6E8EC;font-size:13px"><option>{{cur.tpl}}</option></select></label>
+<label style="width:96px;display:flex;flex-direction:column;gap:4px;font-size:11px;color:#A7ADB8">Auto-hide (s)<input value="{{cur.hide}}" style="padding:7px 9px;border-radius:6px;border:1px solid #2A2E37;background:#0F1115;color:#E6E8EC;font-size:13px"></label>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid #2A2E37;border-radius:8px;background:#1A1D24">
+<div style="display:flex;align-items:center;justify-content:space-between">
+<span style="display:flex;align-items:center;gap:8px"><span style="font-size:13px;font-weight:600">Combine 2 names</span><button onClick="{{resetCombine}}" aria-label="Reset combine settings" style="height:24px;padding:0 8px;border-radius:6px;border:1px solid #3A404C;background:#1C2027;color:#C9CED7;font-size:11px;display:flex;align-items:center;gap:5px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path d="M3 3v5h5"></path></svg>Reset</button></span>
+<button onClick="{{toggleCombine}}" aria-label="Combine 2 names" style="width:44px;height:24px;border-radius:12px;border:none;padding:3px;display:flex;{{switchStyle}}"><span style="width:18px;height:18px;border-radius:9px;background:#FFFFFF"></span></button>
+</div>
+<sc-if value="{{combine}}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;align-items:center;gap:6px;font-size:11px;color:#A7ADB8">With
+<sc-for list="{{partners}}" as="o" hint-placeholder-count="5">
+<button onClick="{{o.pick}}" aria-label="{{o.name}}" style="width:30px;height:30px;border-radius:6px;border:1px solid #3A404C;font-size:12px;font-weight:600;{{o.fill}}">{{o.num}}</button>
+</sc-for>
+</div>
+<div style="display:flex;gap:6px">
+<sc-for list="{{layouts}}" as="l" hint-placeholder-count="3">
+<button onClick="{{l.pick}}" style="flex:1;height:30px;border-radius:6px;border:1px solid #3A404C;font-size:12px;{{l.fill}}">{{l.name}}</button>
+</sc-for>
+</div>
+</div>
+</sc-if>
+</div>
+<div style="display:flex;gap:8px;align-items:center">
+<a href="Preview.dc.html" style="flex-grow:1;height:36px;border-radius:8px;border:1px solid #3A404C;background:#1C2027;color:#E6E8EC;font-size:13px;display:flex;align-items:center;justify-content:center;text-decoration:none">Show to Preview</a>
+<label style="display:flex;align-items:center;gap:8px;font-size:12px;color:#C9CED7"><input type="checkbox" style="width:16px;height:16px;accent-color:#4F8CFF">Sample text</label>
+</div>
+<div style="display:flex;gap:8px">
+<button onClick="{{toggle}}" style="flex-grow:1;height:44px;border-radius:8px;border:none;font-size:14px;font-weight:700;{{btnStyle}}">{{btnLabel}}</button>
+<button style="width:110px;height:44px;border-radius:8px;border:1px solid #3A404C;background:#1C2027;color:#E6E8EC;font-size:13px;font-weight:600">Hide all</button>
+</div>
+</div>
+</sc-if>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#4F8CFF","options":["#4F8CFF","#FF8A3D","#2BC48A","#C77DFF"]},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    let n = 0;
+    const mk = (a) => a.map((s, i) => ({ id: ++n, name: s[0], title: s[1], tpl: s[2], hide: s[3], key: 'Ctrl+' + (i + 1) }));
+    const groups = [
+      { name: 'Morning Show', slots: mk([
+        ['Maria Santos', 'Host · Morning Show', 'Clean Bar', 8],
+        ['Jose Reyes', 'Municipal Engineer', 'Clean Bar', 8],
+        ['Ana Cruz', 'Guest Speaker', 'Slide Wipe', 10],
+        ['Announcement', '[Your announcement text]', 'Ticker Alert', 15],
+        ['Follow us', '@yourpage on Facebook', 'Social Pill', 6],
+        ['Live from Benguet', 'La Trinidad Session Hall', 'Location Tag', 0]
+      ]) },
+      { name: 'Session Hall', slots: mk([
+        ['Pedro Bautista', 'Presiding Officer', 'Clean Bar', 10],
+        ['Liza Ramos', 'Board Member', 'Clean Bar', 10],
+        ['Regular Session', '[Session number and date]', 'Location Tag', 0],
+        ['Agenda', '[Current agenda item]', 'Ticker Alert', 12]
+      ]) },
+      { name: 'Town Fiesta', slots: mk([
+        ['Carlo Mendoza', 'Program Host', 'Slide Wipe', 8],
+        ['Cultural Dance Group', '[School or barangay]', 'Glass Card', 8],
+        ['Thank you', '[Sponsor names]', 'Social Pill', 10],
+        ['Next performance', '[Performer name]', 'Slide Wipe', 8],
+        ['Live coverage', '[Venue name]', 'Location Tag', 0]
+      ]) }
+    ];
+    this.nextId = n + 100;
+    this.state = { groups, g: 0, selId: 1, secondId: 3, live: true, combine: true, layout: 0,
+      from: null, over: null, menu: false, dialog: null, picking: false, picked: [], toast: '' };
+  }
+  renderVals() {
+    const { groups, g, live, combine, layout, from, over, menu, dialog, picking, picked, toast } = this.state;
+    const grp = groups[g];
+    const data = grp.slots;
+    const blank = { id: -1, name: '', title: '', tpl: '', key: '', hide: 0 };
+    const cur = data.find((s) => s.id === this.state.selId) || data[0] || blank;
+    const sec = data.find((s) => s.id === this.state.secondId && s.id !== cur.id) || data.find((s) => s.id !== cur.id) || cur;
+    const on = 'background:#4F8CFF;color:#0F1115;border-color:#4F8CFF';
+    const off = 'background:#1C2027;color:#E6E8EC';
+    const clone = () => groups.map((x) => ({ ...x, slots: x.slots.slice() }));
+
+    const groupList = groups.map((x, i) => ({ name: x.name, count: x.slots.length,
+      pick: () => this.setState({ g: i, selId: x.slots[0] ? x.slots[0].id : -1, secondId: x.slots[1] ? x.slots[1].id : -1,
+        from: null, over: null, menu: false, dialog: null, picking: false, picked: [] }),
+      fill: i === g ? 'background:#4F8CFF;color:#0F1115;border-color:#4F8CFF' : 'background:#1C2027;color:#E6E8EC;border-color:#3A404C' }));
+
+    const partners = data.map((s, pos) => ({ name: s.name, num: pos + 1, id: s.id,
+      pick: () => this.setState({ secondId: s.id }), fill: s.id === sec.id ? on : off })).filter((o) => o.id !== cur.id);
+    const layouts = ['Side by side', 'Stacked', 'One line'].map((nm, i) => ({ name: nm,
+      pick: () => this.setState({ layout: i }), fill: i === layout ? on : off }));
+
+    const togglePicked = (id) => this.setState({ picked: picked.includes(id) ? picked.filter((x) => x !== id) : picked.concat(id) });
+    const slots = data.map((s, pos) => {
+      const checked = picked.includes(s.id);
+      const base = picking
+        ? (checked ? 'background:#1B2740;border-color:#8AB4FF' : 'background:#191C22;border-color:#2A2E37')
+        : (s.id === cur.id ? 'background:#1B2740;border-color:#4F8CFF' : 'background:#191C22;border-color:#2A2E37');
+      return { ...s, num: pos + 1, checked, picking,
+        box: checked ? 'background:#8AB4FF;border-color:#8AB4FF;color:#0F1115' : 'background:transparent;border-color:#5A6170;color:transparent',
+        pick: () => (picking ? togglePicked(s.id) : this.setState({ selId: s.id })),
+        isLive: live && !picking && s.id === cur.id,
+        isSecond: combine && !picking && s.id === sec.id,
+        dragStart: (e) => { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(pos)); this.setState({ from: pos }); },
+        dragOver: (e) => { e.preventDefault(); if (over !== pos) this.setState({ over: pos }); },
+        drop: (e) => {
+          e.preventDefault();
+          if (from === null || from === pos) return this.setState({ from: null, over: null });
+          const gs = clone(); const arr = gs[g].slots; const [m] = arr.splice(from, 1); arr.splice(pos, 0, m);
+          this.setState({ groups: gs, from: null, over: null });
+        },
+        rowStyle: (from === pos ? 'opacity:.4;' : '') +
+          (over === pos && from !== null && from !== pos ? 'box-shadow:0 ' + (from < pos ? '3px' : '-3px') + ' 0 0 #8AB4FF;' : '') + base
+      };
+    });
+
+    const copyTo = (ti, move) => {
+      const items = data.filter((s) => picked.includes(s.id));
+      if (!items.length) return;
+      const gs = clone(); const target = gs[ti];
+      const used = new Set(target.slots.map((s) => s.key)); let k = 1;
+      const nextKey = () => { while (used.has('Ctrl+' + k)) k++; used.add('Ctrl+' + k); return 'Ctrl+' + k; };
+      items.forEach((s) => target.slots.push({ ...s, id: ++this.nextId, key: nextKey() }));
+      if (move) gs[g].slots = gs[g].slots.filter((s) => !picked.includes(s.id));
+      const word = items.length === 1 ? ' slot' : ' slots';
+      this.setState({ groups: gs, picked: [], picking: false,
+        prev: null, toast: (move ? 'Moved ' : 'Copied ') + items.length + word + ' to ' + target.name });
+    };
+    const targets = groups.map((x, i) => ({ name: x.name, i })).filter((t) => t.i !== g)
+      .map((t) => ({ name: t.name, copy: () => copyTo(t.i, false), move: () => copyTo(t.i, true) }));
+
+    const confirmDialog = () => {
+      if (!dialog) return;
+      const name = (dialog.name || '').trim() || (dialog.mode === 'dup' ? grp.name + ' (copy)' : grp.name);
+      const gs = clone();
+      if (dialog.mode === 'rename') {
+        gs[g].name = name;
+        return this.setState({ groups: gs, dialog: null, prev: null, toast: 'Renamed group to ' + name });
+      }
+      const slotsCopy = dialog.include ? grp.slots.map((s) => ({ ...s, id: ++this.nextId })) : [];
+      gs.splice(g + 1, 0, { name, slots: slotsCopy });
+      this.setState({ groups: gs, g: g + 1, dialog: null, picking: false, picked: [],
+        selId: slotsCopy[0] ? slotsCopy[0].id : -1, secondId: slotsCopy[1] ? slotsCopy[1].id : -1,
+        prev: null, toast: 'Created ' + name + (dialog.include ? ' with ' + slotsCopy.length + ' slots' : ' (empty)') });
+    };
+
+    return {
+      accent: this.props.accent ?? '#4F8CFF',
+      slots, cur, live, combine, partners, layouts,
+      groups: groupList, groupName: grp.name, menu,
+      toggleMenu: () => this.setState({ menu: !menu }),
+      queue: data.slice(0, 4).map((s, pos) => ({ label: (pos + 1) + ' · ' + s.name })),
+      second: sec, pair: [cur, sec],
+      showSingle: live && !combine && cur.id !== -1,
+      showPair: live && combine && layout < 2 && cur.id !== -1,
+      showOne: live && combine && layout === 2 && cur.id !== -1,
+      pairGap: layout === 0 ? '24px' : '10px',
+      pairDir: layout === 0 ? 'flex-direction:row;align-items:flex-end' : 'flex-direction:column;align-items:flex-start',
+      dragEnd: () => this.setState({ from: null, over: null }),
+      toggleCombine: () => this.setState({ combine: !combine }),
+      switchStyle: combine ? 'background:#4F8CFF;justify-content:flex-end' : 'background:#3A404C;justify-content:flex-start',
+      toggle: () => this.setState({ live: !live }),
+      btnLabel: live ? 'Hide (Ctrl+H)' : 'Show to Program',
+      btnStyle: live ? 'background:#FF8A3D;color:#0F1115' : 'background:#4F8CFF;color:#0F1115',
+      openDup: () => this.setState({ menu: false, dialog: { mode: 'dup', name: grp.name + ' (copy)', include: true } }),
+      openRename: () => this.setState({ menu: false, dialog: { mode: 'rename', name: grp.name, include: false } }),
+      startPick: () => this.setState({ menu: false, picking: true, picked: [] }),
+      showDialog: !!dialog, isDup: !!dialog && dialog.mode === 'dup',
+      dialogTitle: dialog && dialog.mode === 'rename' ? 'Rename group' : 'Duplicate group',
+      dialogBtn: dialog && dialog.mode === 'rename' ? 'Rename' : 'Create copy',
+      dialogName: dialog ? dialog.name : '',
+      setDialogName: (e) => this.setState({ dialog: { ...dialog, name: e.target.value } }),
+      includeSlots: !!dialog && dialog.include,
+      toggleInclude: () => this.setState({ dialog: { ...dialog, include: !dialog.include } }),
+      includeLabel: 'Copy all ' + data.length + ' slots with their styles',
+      confirmDialog, cancelDialog: () => this.setState({ dialog: null }),
+      picking, notPicking: !picking, targets, hasPicked: picked.length > 0, notHasPicked: picked.length === 0,
+      pickedLabel: picked.length + ' of ' + data.length + ' selected',
+      togglePick: () => this.setState({ picking: !picking, picked: [], menu: false }),
+      selectLabel: picking ? 'Done' : 'Select',
+      selectAll: () => this.setState({ picked: picked.length === data.length ? [] : data.map((s) => s.id) }),
+      selectAllLabel: picked.length === data.length ? 'Clear' : 'Select all',
+      toast, hasToast: !!toast, closeToast: () => this.setState({ toast: '', prev: null }),
+      canUndo: !!this.state.prev,
+      undo: () => { if (this.state.prev) this.setState({ ...this.state.prev, toast: '', prev: null }); },
+      curNum: Math.max(1, data.findIndex((s) => s.id === cur.id) + 1),
+      resetSlot: () => {
+        if (cur.id === -1) return;
+        const gs = clone();
+        gs[g].slots = gs[g].slots.map((s) => (s.id === cur.id ? { ...s, tpl: 'Clean Bar', hide: 8 } : s));
+        this.setState({ groups: gs, prev: { groups, combine, layout, secondId: this.state.secondId }, toast: 'Slot reset to default template and timer' });
+      },
+      resetCombine: () => this.setState({ combine: false, layout: 0, secondId: -1,
+        prev: { groups, combine, layout, secondId: this.state.secondId }, toast: 'Combine settings reset' })
+    };
+  }
+}
+</script>
+</body>
+</html>

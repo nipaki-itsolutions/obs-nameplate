@@ -1,0 +1,7 @@
+tests/output/
+__pycache__/
+*.pyc
+.vscode/
+.claude/settings.local.json
+build/
+release/

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nameplate – Control dock</title>
+<script src="shared.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="dock.css">
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <span class="brand">Nameplate</span>
+    <span id="status" class="status" title="Connection status"></span>
+    <button class="icon" data-act="open-general" aria-label="Settings" title="Settings: import / export, guests, queue, triggers, WebSocket">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  </header>
+
+  <!-- Narrow (normal dock): the column wrappers are display:contents and the order is toast, body, footer.
+       Wide window (≥ 820 px): two columns — slots/tabs on the left, Name/Title + Show buttons on the right.
+       The preview lives in the slot settings window (gear on each slot). -->
+  <div class="cols">
+    <div class="col-l">
+      <div id="toast"></div>
+      <main id="body" class="scroll"></main>
+    </div>
+    <div class="col-r">
+      <footer id="foot"></footer>
+    </div>
+  </div>
+</div>
+<div id="modal"></div>
+<input type="file" id="file-import" accept=".nameplate,.l3pack,.json,application/json" hidden>
+<input type="file" id="file-logo" accept="image/*" hidden>
+<input type="file" id="file-font" accept=".ttf,.otf,.woff,.woff2" hidden>
+<input type="file" id="file-sound" accept="audio/*" hidden>
+<input type="file" id="file-csv" accept=".csv,.txt,text/csv" hidden>
+<script src="dock.js"></script>
+</body>
+</html>

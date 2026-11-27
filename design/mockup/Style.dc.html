@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nameplate – Style editor</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif}
+a{color:#8AB4FF}a:hover{color:#B9D1FF}
+button{font-family:inherit;cursor:pointer}
+input,select{font-family:inherit}
+</style>
+</helmet>
+<div style="width:1440px;height:900px;box-sizing:border-box;background:#0F1115;color:#E6E8EC;display:flex;flex-direction:column">
+
+<div style="height:56px;flex-shrink:0;display:flex;align-items:center;gap:16px;padding:0 24px;background:#16191F;border-bottom:1px solid #262A33">
+<a href="Main.dc.html" style="font-size:13px;color:#A7ADB8;text-decoration:none">← Slots</a>
+<span style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:18px">Style editor</span>
+<span style="font-size:12px;color:#A7ADB8">Editing slot 1 · Maria Santos</span>
+<div style="flex-grow:1"></div>
+<button onClick="{{resetAll}}" style="height:36px;padding:0 14px;border-radius:8px;border:1px solid #5A3E22;background:#2A2016;color:#FFD2B0;font-size:13px;display:flex;align-items:center;gap:6px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path d="M3 3v5h5"></path></svg>Reset all styles</button>
+<button style="height:36px;padding:0 14px;border-radius:8px;border:1px solid #3A404C;background:#1C2027;color:#E6E8EC;font-size:13px">Save as theme</button>
+<button style="height:36px;padding:0 14px;border-radius:8px;border:1px solid #3A404C;background:#1C2027;color:#E6E8EC;font-size:13px">Apply to all slots</button>
+<button style="height:36px;padding:0 16px;border-radius:8px;border:none;background:#4F8CFF;color:#0F1115;font-size:13px;font-weight:700">Done</button>
+</div>
+
+<div style="flex-grow:1;display:flex;min-height:0">
+
+<div style="flex-grow:1;padding:24px;display:flex;flex-direction:column;gap:20px;min-width:0">
+<div style="display:flex;justify-content:space-between;align-items:center">
+<span style="font-size:12px;font-weight:600;letter-spacing:.08em;color:#A7ADB8">LIVE PREVIEW</span>
+<div style="display:flex;gap:6px">
+<button onClick="{{replay}}" style="height:32px;padding:0 12px;border-radius:6px;border:1px solid #3A404C;background:#1C2027;color:#E6E8EC;font-size:12px">▶ Play in / out</button>
+<button style="height:32px;padding:0 12px;border-radius:6px;border:1px solid #3A404C;background:#1C2027;color:#E6E8EC;font-size:12px">Safe area: on</button>
+</div>
+</div>
+
+<sc-if value="{{hasToast}}" hint-placeholder-val="{{ false }}">
+<div role="status" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-radius:8px;background:#16302A;border:1px solid #2BC48A;font-size:12px;color:#B8F0D8;width:896px;box-sizing:border-box;margin-bottom:-8px">
+<span>{{toast}}</span>
+<div style="display:flex;gap:6px"><button onClick="{{undo}}" style="height:26px;padding:0 10px;border-radius:6px;border:1px solid #2BC48A;background:transparent;color:#B8F0D8;font-size:12px;font-weight:600">Undo</button><button onClick="{{closeToast}}" aria-label="Dismiss" style="width:26px;height:26px;border:none;background:transparent;color:#B8F0D8;font-size:14px">×</button></div>
+</div>
+</sc-if>
+<div onMouseMove="{{dragMove}}" onMouseUp="{{dragEnd}}" onMouseLeave="{{dragEnd}}" style="position:relative;width:896px;height:504px;background:#2A2F3A;border:1px solid #333845;border-radius:6px;overflow:hidden">
+<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#5D6474;font-size:14px">[ Scene background ]</div>
+<div style="position:absolute;left:45px;top:25px;right:45px;bottom:25px;border:1px dashed #4A5162"></div>
+<sc-if value="{{custom}}" hint-placeholder-val="{{ false }}">
+<span style="position:absolute;top:10px;left:12px;font-size:11px;color:#C9CED7;background:#0F1115;padding:3px 8px;border-radius:4px">Custom · drag the lower third to move it · X {{x}} Y {{y}}</span>
+</sc-if>
+<div onMouseDown="{{dragStart}}" style="position:absolute;display:flex;align-items:stretch;user-select:none;{{posStyle}}">
+<div style="width:8px;background:{{accent}}"></div>
+<div style="display:flex;flex-direction:column">
+<div style="background:#FFFFFF;color:#0F1115;padding:10px 22px 8px;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:28px;line-height:1.1">Maria Santos</div>
+<div style="background:#0F1115;color:#E6E8EC;padding:7px 22px;font-size:14px;font-weight:500;align-self:flex-start">Host · Morning Show</div>
+</div>
+</div>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;align-items:center;justify-content:space-between"><span style="font-size:12px;font-weight:600;letter-spacing:.08em;color:#A7ADB8">TEMPLATES</span><button onClick="{{resetTpl}}" aria-label="Reset templates" style="height:26px;padding:0 9px;border-radius:6px;border:1px solid #3A404C;background:#1C2027;color:#C9CED7;font-size:11px;display:flex;align-items:center;gap:5px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path d="M3 3v5h5"></path></svg>Reset</button></div>
+<div style="display:grid;grid-template-columns:repeat(6, minmax(0, 1fr));gap:10px">
+<sc-for list="{{tpls}}" as="t" hint-placeholder-count="6">
+<button onClick="{{t.pick}}" style="height:92px;border-radius:8px;border:2px solid;padding:10px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;color:#E6E8EC;{{t.ring}}">
+<span style="display:flex;flex-direction:column;gap:3px;width:100%">
+<span style="height:10px;width:70%;background:#E6E8EC;border-radius:{{t.r}}"></span>
+<span style="height:6px;width:45%;background:{{accent}};border-radius:{{t.r}}"></span>
+</span>
+<span style="font-size:12px;font-weight:600">{{t.name}}</span>
+</button>
+</sc-for>
+</div>
+</div>
+</div>
+
+<div style="width:400px;flex-shrink:0;background:#14171C;border-left:1px solid #262A33;overflow:auto;padding:20px;box-sizing:border-box;display:flex;flex-direction:column;gap:20px">
+
+<div style="display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;align-items:center;justify-content:space-between"><span style="font-size:12px;font-weight:600;letter-spacing:.08em;color:#A7ADB8">COLORS</span><button onClick="{{resetColors}}" aria-label="Reset colors" style="height:26px;padding:0 9px;border-radius:6px;border:1px solid #3A404C;background:#1C2027;color:#C9CED7;font-size:11px;display:flex;align-items:center;gap:5px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path d="M3 3v5h5"></path></svg>Reset</button></div>
+<div style="display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:8px;font-size:12px">
+<div style="display:flex;align-items:center;gap:8px;padding:8px;border:1px solid #2A2E37;border-radius:6px"><span style="width:20px;height:20px;border-radius:4px;background:{{accent}}"></span>Accent</div>
+<div style="display:flex;align-items:center;gap:8px;padding:8px;border:1px solid #2A2E37;border-radius:6px"><span style="width:20px;height:20px;border-radius:4px;background:#FFFFFF"></span>Name box</div>
+<div style="display:flex;align-items:center;gap:8px;padding:8px;border:1px solid #2A2E37;border-radius:6px"><span style="width:20px;height:20px;border-radius:4px;background:#0F1115;border:1px solid #3A404C"></span>Title box</div>
+<div style="display:flex;align-items:center;gap:8px;padding:8px;border:1px solid #2A2E37;border-radius:6px"><span style="width:20px;height:20px;border-radius:4px;background:#0F1115;border:1px solid #3A404C"></span>Name text</div>
+</div>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;align-items:center;justify-content:space-between"><span style="font-size:12px;font-weight:600;letter-spacing:.08em;color:#A7ADB8">TYPOGRAPHY</span><button onClick="{{resetType}}" aria-label="Reset typography" style="height:26px;padding:0 9px;border-radius:6px;border:1px solid #3A404C;background:#1C2027;color:#C9CED7;font-size:11px;display:flex;align-items:center;gap:5px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path d="M3 3v5h5"></path></svg>Reset</button></div>
+<label style="display:flex;flex-direction:column;gap:4px;font-size:11px;color:#A7ADB8">Name font<select style="padding:7px 9px;border-radius:6px;border:1px solid #2A2E37;background:#0F1115;color:#E6E8EC;font-size:13px"><option>Space Grotesk · Bold</option></select></label>
+<label style="display:flex;flex-direction:column;gap:4px;font-size:11px;color:#A7ADB8">Title font<select style="padding:7px 9px;border-radius:6px;border:1px solid #2A2E37;background:#0F1115;color:#E6E8EC;font-size:13px"><option>Inter · Medium</option></select></label>
+<label style="display:flex;flex-direction:column;gap:4px;font-size:11px;color:#A7ADB8">Scale · 100%<input type="range" min="50" max="200" value="100" style="accent-color:#4F8CFF"></label>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;align-items:center;justify-content:space-between"><span style="font-size:12px;font-weight:600;letter-spacing:.08em;color:#A7ADB8">POSITION</span><button onClick="{{resetPos}}" aria-label="Reset position" style="height:26px;padding:0 9px;border-radius:6px;border:1px solid #3A404C;background:#1C2027;color:#C9CED7;font-size:11px;display:flex;align-items:center;gap:5px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path d="M3 3v5h5"></path></svg>Reset</button></div>
+<div style="display:flex;gap:6px">
+<button onClick="{{usePreset}}" style="flex:1;height:32px;border-radius:6px;border:1px solid #3A404C;font-size:12px;{{presetTab}}">Presets</button>
+<button onClick="{{useCustom}}" style="flex:1;height:32px;border-radius:6px;border:1px solid #3A404C;font-size:12px;{{customTab}}">Custom</button>
+</div>
+<sc-if value="{{preset}}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;gap:14px;align-items:center">
+<div style="display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:4px;width:120px">
+<sc-for list="{{cells}}" as="c" hint-placeholder-count="9">
+<button onClick="{{c.pick}}" aria-label="{{c.label}}" style="height:28px;border-radius:4px;border:1px solid #3A404C;{{c.fill}}"></button>
+</sc-for>
+</div>
+<div style="display:flex;flex-direction:column;gap:6px;font-size:12px;color:#A7ADB8">
+<span>Offset X <b style="color:#E6E8EC">64 px</b></span>
+<span>Offset Y <b style="color:#E6E8EC">56 px</b></span>
+<span>Snap to safe area</span>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{custom}}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;gap:8px">
+<sc-for list="{{axes}}" as="a" hint-placeholder-count="2">
+<div style="flex:1;display:flex;flex-direction:column;gap:4px">
+<label style="display:flex;flex-direction:column;gap:4px;font-size:11px;color:#A7ADB8">{{a.label}} (px, 1080p)<input type="number" value="{{a.val}}" onChange="{{a.set}}" style="padding:7px 9px;border-radius:6px;border:1px solid #2A2E37;background:#0F1115;color:#E6E8EC;font-size:13px"></label>
+<div style="display:flex;gap:4px">
+<button onClick="{{a.dec}}" aria-label="{{a.label}} minus 10" style="flex:1;height:30px;border-radius:6px;border:1px solid #3A404C;background:#1C2027;color:#E6E8EC;font-size:12px">−10</button>
+<button onClick="{{a.inc}}" aria-label="{{a.label}} plus 10" style="flex:1;height:30px;border-radius:6px;border:1px solid #3A404C;background:#1C2027;color:#E6E8EC;font-size:12px">+10</button>
+</div>
+</div>
+</sc-for>
+</div>
+<div style="display:flex;gap:6px">
+<button onClick="{{centerX}}" style="flex:1;height:30px;border-radius:6px;border:1px solid #3A404C;background:#1C2027;color:#E6E8EC;font-size:12px">Center horizontally</button>
+<button style="flex:1;height:30px;border-radius:6px;border:1px solid #3A404C;background:#1C2027;color:#E6E8EC;font-size:12px">Save as preset</button>
+</div>
+<label style="display:flex;align-items:center;gap:8px;font-size:12px;color:#C9CED7"><input type="checkbox" checked style="accent-color:#4F8CFF">Keep inside safe area</label>
+<label style="display:flex;align-items:center;gap:8px;font-size:12px;color:#C9CED7"><input type="checkbox" checked style="accent-color:#4F8CFF">Scale position with canvas size (720p / 4K)</label>
+</div>
+</sc-if>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;align-items:center;justify-content:space-between"><span style="font-size:12px;font-weight:600;letter-spacing:.08em;color:#A7ADB8">ANIMATION</span><button onClick="{{resetAnim}}" aria-label="Reset animation" style="height:26px;padding:0 9px;border-radius:6px;border:1px solid #3A404C;background:#1C2027;color:#C9CED7;font-size:11px;display:flex;align-items:center;gap:5px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path d="M3 3v5h5"></path></svg>Reset</button></div>
+<div style="display:flex;gap:8px">
+<label style="flex:1;display:flex;flex-direction:column;gap:4px;font-size:11px;color:#A7ADB8">In<select style="padding:7px 9px;border-radius:6px;border:1px solid #2A2E37;background:#0F1115;color:#E6E8EC;font-size:13px"><option>Slide + reveal</option></select></label>
+<label style="flex:1;display:flex;flex-direction:column;gap:4px;font-size:11px;color:#A7ADB8">Out<select style="padding:7px 9px;border-radius:6px;border:1px solid #2A2E37;background:#0F1115;color:#E6E8EC;font-size:13px"><option>Wipe left</option></select></label>
+</div>
+<div style="display:flex;gap:8px">
+<label style="flex:1;display:flex;flex-direction:column;gap:4px;font-size:11px;color:#A7ADB8">Duration (ms)<input value="600" style="padding:7px 9px;border-radius:6px;border:1px solid #2A2E37;background:#0F1115;color:#E6E8EC;font-size:13px"></label>
+<label style="flex:1;display:flex;flex-direction:column;gap:4px;font-size:11px;color:#A7ADB8">Easing<select style="padding:7px 9px;border-radius:6px;border:1px solid #2A2E37;background:#0F1115;color:#E6E8EC;font-size:13px"><option>Power3 out</option></select></label>
+</div>
+<label style="display:flex;align-items:center;justify-content:space-between;font-size:13px;padding:8px 0">Entrance sound<select style="padding:6px 8px;border-radius:6px;border:1px solid #2A2E37;background:#0F1115;color:#E6E8EC;font-size:12px"><option>Soft whoosh</option></select></label>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;align-items:center;justify-content:space-between"><span style="font-size:12px;font-weight:600;letter-spacing:.08em;color:#A7ADB8">LOGO</span><button onClick="{{resetLogo}}" aria-label="Reset logo" style="height:26px;padding:0 9px;border-radius:6px;border:1px solid #3A404C;background:#1C2027;color:#C9CED7;font-size:11px;display:flex;align-items:center;gap:5px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path d="M3 3v5h5"></path></svg>Reset</button></div>
+<div style="display:flex;align-items:center;gap:10px;padding:10px;border:1px dashed #3A404C;border-radius:8px;font-size:12px;color:#A7ADB8">
+<span style="width:40px;height:40px;border-radius:6px;background:#262B35;display:flex;align-items:center;justify-content:center;font-size:10px">PNG</span>
+Drop a logo or click to browse
+</div>
+</div>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#4F8CFF","options":["#4F8CFF","#FF8A3D","#2BC48A","#C77DFF"]},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { tpl: 0, pos: 6, custom: true, x: 640, y: 760, drag: null, toast: '', prev: null }; }
+  renderVals() {
+    const { tpl, pos, custom, x, y, drag } = this.state;
+    const S = 1920 / 896;
+    const snap = { tpl, pos, custom, x, y };
+    const reset = (patch, msg) => this.setState({ ...patch, prev: snap, toast: msg });
+    const on = 'background:#4F8CFF;color:#0F1115;border-color:#4F8CFF';
+    const off = 'background:#1C2027;color:#E6E8EC';
+    const clamp = (v, max) => Math.max(0, Math.min(max, Math.round(v)));
+    const axes = [
+      { label: 'X', val: x, set: (e) => this.setState({ x: clamp(+e.target.value || 0, 1920) }),
+        dec: () => this.setState({ x: clamp(x - 10, 1920) }), inc: () => this.setState({ x: clamp(x + 10, 1920) }) },
+      { label: 'Y', val: y, set: (e) => this.setState({ y: clamp(+e.target.value || 0, 1080) }),
+        dec: () => this.setState({ y: clamp(y - 10, 1080) }), inc: () => this.setState({ y: clamp(y + 10, 1080) }) }
+    ];
+    const names = ['Clean Bar', 'Slide Wipe', 'Ticker Alert', 'Social Pill', 'Location Tag', 'Glass Card'];
+    const radii = ['0', '2px', '0', '6px', '3px', '4px'];
+    const tpls = names.map((n, i) => ({
+      name: n, r: radii[i], pick: () => this.setState({ tpl: i }),
+      ring: i === tpl ? 'background:#1B2740;border-color:#4F8CFF' : 'background:#191C22;border-color:#2A2E37'
+    }));
+    const labels = ['Top left','Top center','Top right','Middle left','Center','Middle right','Bottom left','Bottom center','Bottom right'];
+    const cells = labels.map((l, i) => ({
+      label: l, pick: () => this.setState({ pos: i }),
+      fill: i === pos ? 'background:#4F8CFF' : 'background:#1C2027'
+    }));
+    const col = pos % 3, row = Math.floor(pos / 3);
+    const h = col === 0 ? 'left:64px;' : col === 2 ? 'right:64px;' : 'left:50%;transform:translateX(-50%);';
+    const v = row === 0 ? 'top:48px;' : row === 2 ? 'bottom:48px;' : 'top:50%;margin-top:-40px;';
+    return {
+      accent: this.props.accent ?? '#4F8CFF',
+      tpls, cells, axes, x, y, custom, preset: !custom,
+      posStyle: custom ? 'left:' + Math.round(x / S) + 'px;top:' + Math.round(y / S) + 'px;cursor:move;outline:1px dashed #8AB4FF;outline-offset:4px;' : h + v,
+      presetTab: custom ? off : on, customTab: custom ? on : off,
+      usePreset: () => this.setState({ custom: false }),
+      useCustom: () => this.setState({ custom: true }),
+      centerX: () => this.setState({ x: 960 - 300 }),
+      dragStart: (e) => { if (custom) this.setState({ drag: { mx: e.clientX, my: e.clientY, x, y } }); },
+      dragMove: (e) => { if (drag) this.setState({ x: clamp(drag.x + (e.clientX - drag.mx) * S, 1920), y: clamp(drag.y + (e.clientY - drag.my) * S, 1080) }); },
+      dragEnd: () => { if (drag) this.setState({ drag: null }); },
+      replay: () => this.forceUpdate(),
+      hasToast: !!this.state.toast, toast: this.state.toast,
+      closeToast: () => this.setState({ toast: '', prev: null }),
+      undo: () => { if (this.state.prev) this.setState({ ...this.state.prev, toast: '', prev: null }); },
+      resetColors: () => reset({}, 'Colors reset to template defaults'),
+      resetType: () => reset({}, 'Typography reset to template defaults'),
+      resetPos: () => reset({ custom: false, pos: 6, x: 640, y: 760 }, 'Position reset to bottom left'),
+      resetAnim: () => reset({}, 'Animation reset to template defaults'),
+      resetLogo: () => reset({}, 'Logo removed'),
+      resetTpl: () => reset({ tpl: 0 }, 'Template reset to Clean Bar'),
+      resetAll: () => reset({ tpl: 0, custom: false, pos: 6, x: 640, y: 760 }, 'All styles for this slot reset to defaults')
+    };
+  }
+}
+</script>
+</body>
+</html>

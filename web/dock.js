@@ -655,7 +655,8 @@
   function viewGroups() {
     const g = grp(), vis = visibleGroups(), arch = state.groups.filter((x) => x.archived), one = vis.length < 2;
     return '<div class="sec"><div class="row between"><span class="label">EVENT GROUPS</span>' +
-      '<button class="btn sm primary" data-act="g-add">+ Add group</button></div>' +
+      '<div class="row gap6"><button class="btn sm" data-act="g-add-sample" title="A new event with sample names, ready to try">+ Add sample group</button>' +
+      '<button class="btn sm primary" data-act="g-add">+ Add group</button></div></div>' +
       '<p class="note tiny">Type in a name to rename the group. Drag ⋮⋮ or use ↑ ↓ (or Alt+↑/↓ in a name) to change the order. Pick the group to work on from the dropdown in the dock.</p>' +
       vis.map((x, i) => '<div class="grp-row' + (x.id === g.id ? ' on' : '') + '" data-gid="' + x.id + '">' +
         '<span class="ggrip" draggable="true" data-gdrag="' + x.id + '" title="Drag to reorder">' + GRIP + '</span>' +
@@ -693,6 +694,29 @@
     ui.modal = { type: 'confirm', title: 'Delete group?', ok: 'Delete group', onOk: del, back: ui.modal && WIN[ui.modal.type] ? ui.modal : null,
       text: 'Delete “' + x.name + '” and its ' + nSlots(x) + '? You can Undo right after.' };
     renderModal();
+  }
+  /* Sample events for "+ Add sample group": each has its own event name and fitting Filipino names. */
+  const SAMPLE_EVENTS = [
+    { name: 'Barangay Assembly', slots: [['Kapitan Ramon Dela Cruz', 'Punong Barangay'], ['Kgd. Liza Manalo', 'Barangay Kagawad'],
+      ['Josefina Bautista', 'Barangay Secretary'], ['Ernesto Villareal', 'Barangay Treasurer'], ['Libreng Bakuna', 'Sabado, 8:00 AM · Barangay Hall']] },
+    { name: 'Town Fiesta', slots: [['Hon. Eduardo Villanueva', 'Municipal Mayor'], ['Rev. Fr. Antonio Reyes', 'Parish Priest'],
+      ['Carmela Santiago', 'Reyna ng Pista'], ['Bayanihan Dance Troupe', 'Cultural Performers'], ['Maligayang Pista!', 'Salamat sa inyong pagdalo']] },
+    { name: 'Graduation Rites', slots: [['Dr. Teresita Gonzales', 'School Principal'], ['Mark Anthony Ramos', 'Class Valedictorian'],
+      ['Kristine Joy Mendoza', 'Class Salutatorian'], ['Hon. Ricardo Aquino', 'Guest Speaker']] },
+    { name: 'Sangguniang Bayan Session', slots: [['Hon. Leonora Castillo', 'Vice Mayor · Presiding Officer'], ['Hon. Rogelio Navarro', 'SB Member'],
+      ['Hon. Maricel Torres', 'SB Member'], ['Atty. Benjamin Salazar', 'SB Secretary'], ['Regular Session', 'Session Hall']] },
+    { name: 'Wedding Reception', slots: [['Paolo & Bea Garcia', 'The Newlyweds'], ['Arturo Lim', 'Principal Sponsor'],
+      ['Rosario Domingo', 'Mother of the Bride'], ['Jun-Jun Pascual', 'Host']] },
+    { name: 'Basketball League Opener', slots: [['Danilo Pascual', 'Head Coach · Team Mabini'], ['Jerome Agustin', 'Team Captain'],
+      ['Ma. Cristina Ocampo', 'League Commissioner'], ['Rafael "Paeng" Soriano', 'Courtside Reporter']] },
+    { name: 'Youth Summit', slots: [['Patricia Aguilar', 'SK Chairperson'], ['Gabriel Mercado', 'Youth Leader'],
+      ['Dr. Rowena Cruz', 'Resource Speaker'], ['Angelo Dizon', 'Event Host']] },
+    { name: 'Parish Feast Day', slots: [['Rev. Fr. Noel Tolentino', 'Parish Priest'], ['Sis. Lourdes Navarro', 'Parish Pastoral Council'],
+      ['Coro de San Jose', 'Parish Choir'], ['Misa Concelebrada', '9:00 AM · Simbahan ng San Jose']] }
+  ];
+  function nextSampleEvent() {
+    const used = new Set(state.groups.map((x) => x.name));
+    return SAMPLE_EVENTS.find((e) => !used.has(e.name)) || SAMPLE_EVENTS[state.groups.length % SAMPLE_EVENTS.length];
   }
   function uniqueGroupName(base) {
     const names = new Set(state.groups.map((x) => x.name));
@@ -1445,6 +1469,13 @@
       case 'open-groups': openWin('groups'); break;
       case 'groups-close': closeWin('groups'); break;
       /* Event groups (all group actions live in the Event groups window) */
+      case 'g-add-sample': {
+        const ev = nextSampleEvent(), from = sel();
+        const ng = { id: LT.uid(), name: uniqueGroupName(ev.name), archived: false, slots: [] };
+        ev.slots.forEach(([nm, ti], i) => { const sl = mkSlot(nm, ti, 'clean', from ? from.hide : 8, i < 9 ? 'Ctrl+' + (i + 1) : ''); sl.style = newSlotStyle(ng, from); ng.slots.push(sl); });
+        withUndo('Added sample group ' + ng.name + ' (' + nSlots(ng) + ')', () => { state.groups.push(ng); openGroup(ng); });
+        break;
+      }
       case 'g-add': {
         const ng = { id: LT.uid(), name: uniqueGroupName('New event'), archived: false, slots: [] };
         withUndo('Added ' + ng.name, () => { state.groups.push(ng); openGroup(ng); });

@@ -477,6 +477,22 @@ async def main():
         check('Drag handle moves a group', (await order())[0] == o0[-1], str(await order()))
         await ew.drag_and_drop(f'[data-gdrag="{last_id}"]', f'.grp-row[data-gid="{(await ew.locator("[data-gname]").last.get_attribute("data-gname"))}"]')
         check('Drag back restores the order', (await order()) == o0, str(await order()))
+        # Sample group: own event name, Filipino names, hotkeys; a second one uses a different event
+        await ew.click('[data-act="g-add-sample"]')
+        first_ev = await ew.locator('.grp-row.on [data-gname]').input_value()
+        id_a = await ew.locator('.grp-row.on [data-gname]').get_attribute('data-gname')
+        names = await dock.eval_on_selector_all('.slot .nm', 'e => e.map(x => x.textContent)')
+        check('Sample group has an event name and sample slots', first_ev == 'Barangay Assembly' and names[0] == 'Kapitan Ramon Dela Cruz' and len(names) == 5, f'{first_ev} {names[:2]}')
+        check('Sample slots get hotkeys', await dock.locator('.slot .key').first.inner_text() == 'Ctrl+1')
+        await ew.click('[data-act="g-add-sample"]')
+        second_ev = await ew.locator('.grp-row.on [data-gname]').input_value()
+        id_b = await ew.locator('.grp-row.on [data-gname]').get_attribute('data-gname')
+        check('Next sample group uses a different event', second_ev == 'Town Fiesta' and 'Hon. Eduardo Villanueva' in await dock.inner_text('#body'), second_ev)
+        for gid in (id_b, id_a):
+            await ew.click(f'[data-act="g-remove"][data-id="{gid}"]')
+            if await ew.locator('[data-act="m-confirm"]').count():
+                await ew.click('[data-act="m-confirm"]')
+        n0 = await ew.locator('[data-gname]').count()
         await ew.click('[data-act="g-add"]')
         check('Add group adds a row and opens it', await ew.locator('[data-gname]').count() == n0 + 1 and await ew.locator('.grp-row.on [data-gname]').input_value() == 'New event')
         await ew.locator('.grp-row.on [data-gname]').fill('Town Fiesta')

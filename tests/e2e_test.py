@@ -482,12 +482,14 @@ async def main():
         first_ev = await ew.locator('.grp-row.on [data-gname]').input_value()
         id_a = await ew.locator('.grp-row.on [data-gname]').get_attribute('data-gname')
         names = await dock.eval_on_selector_all('.slot .nm', 'e => e.map(x => x.textContent)')
-        check('Sample group has an event name and sample slots', first_ev == 'Barangay Assembly' and names[0] == 'Kapitan Ramon Dela Cruz' and len(names) == 5, f'{first_ev} {names[:2]}')
+        check('Sample group has an event name and sample slots', first_ev == 'Digital Marketing Seminar' and names[0] == 'Dr. Maria Teresa Lopez' and len(names) == 5, f'{first_ev} {names[:2]}')
         check('Sample slots get hotkeys', await dock.locator('.slot .key').first.inner_text() == 'Ctrl+1')
+        subs = await dock.eval_on_selector_all('.slot .sub', 'e => e.map(x => x.textContent.split(" · ").pop())')
+        check('Each sample slot shows a different template', len(set(subs)) == 5 and 'Rounded Card' in subs and 'Ticker Alert' in subs, str(subs))
         await ew.click('[data-act="g-add-sample"]')
         second_ev = await ew.locator('.grp-row.on [data-gname]').input_value()
         id_b = await ew.locator('.grp-row.on [data-gname]').get_attribute('data-gname')
-        check('Next sample group uses a different event', second_ev == 'Town Fiesta' and 'Hon. Eduardo Villanueva' in await dock.inner_text('#body'), second_ev)
+        check('Next sample group uses a different event', second_ev == 'Basketball League Finals' and 'Coach Danilo Pascual' in await dock.inner_text('#body'), second_ev)
         for gid in (id_b, id_a):
             await ew.click(f'[data-act="g-remove"][data-id="{gid}"]')
             if await ew.locator('[data-act="m-confirm"]').count():

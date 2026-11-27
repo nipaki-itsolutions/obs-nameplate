@@ -695,25 +695,24 @@
       text: 'Delete “' + x.name + '” and its ' + nSlots(x) + '? You can Undo right after.' };
     renderModal();
   }
-  /* Sample events for "+ Add sample group": each has its own event name and fitting Filipino names. */
+  /* Sample events for "+ Add sample group": two events, each slot showing a different useful template
+     (all 6 built-in + 4 ready-made), with fitting Filipino names. [name, title, template] */
   const SAMPLE_EVENTS = [
-    { name: 'Barangay Assembly', slots: [['Kapitan Ramon Dela Cruz', 'Punong Barangay'], ['Kgd. Liza Manalo', 'Barangay Kagawad'],
-      ['Josefina Bautista', 'Barangay Secretary'], ['Ernesto Villareal', 'Barangay Treasurer'], ['Libreng Bakuna', 'Sabado, 8:00 AM · Barangay Hall']] },
-    { name: 'Town Fiesta', slots: [['Hon. Eduardo Villanueva', 'Municipal Mayor'], ['Rev. Fr. Antonio Reyes', 'Parish Priest'],
-      ['Carmela Santiago', 'Reyna ng Pista'], ['Bayanihan Dance Troupe', 'Cultural Performers'], ['Maligayang Pista!', 'Salamat sa inyong pagdalo']] },
-    { name: 'Graduation Rites', slots: [['Dr. Teresita Gonzales', 'School Principal'], ['Mark Anthony Ramos', 'Class Valedictorian'],
-      ['Kristine Joy Mendoza', 'Class Salutatorian'], ['Hon. Ricardo Aquino', 'Guest Speaker']] },
-    { name: 'Sangguniang Bayan Session', slots: [['Hon. Leonora Castillo', 'Vice Mayor · Presiding Officer'], ['Hon. Rogelio Navarro', 'SB Member'],
-      ['Hon. Maricel Torres', 'SB Member'], ['Atty. Benjamin Salazar', 'SB Secretary'], ['Regular Session', 'Session Hall']] },
-    { name: 'Wedding Reception', slots: [['Paolo & Bea Garcia', 'The Newlyweds'], ['Arturo Lim', 'Principal Sponsor'],
-      ['Rosario Domingo', 'Mother of the Bride'], ['Jun-Jun Pascual', 'Host']] },
-    { name: 'Basketball League Opener', slots: [['Danilo Pascual', 'Head Coach · Team Mabini'], ['Jerome Agustin', 'Team Captain'],
-      ['Ma. Cristina Ocampo', 'League Commissioner'], ['Rafael "Paeng" Soriano', 'Courtside Reporter']] },
-    { name: 'Youth Summit', slots: [['Patricia Aguilar', 'SK Chairperson'], ['Gabriel Mercado', 'Youth Leader'],
-      ['Dr. Rowena Cruz', 'Resource Speaker'], ['Angelo Dizon', 'Event Host']] },
-    { name: 'Parish Feast Day', slots: [['Rev. Fr. Noel Tolentino', 'Parish Priest'], ['Sis. Lourdes Navarro', 'Parish Pastoral Council'],
-      ['Coro de San Jose', 'Parish Choir'], ['Misa Concelebrada', '9:00 AM · Simbahan ng San Jose']] }
+    { name: 'Digital Marketing Seminar', slots: [
+      ['Dr. Maria Teresa Lopez', 'Keynote Speaker', 'clean'],
+      ['Engr. Jose Paolo Reyes', 'Resource Speaker · Social Media Strategy', 'pb_card'],
+      ['Function Hall A', 'Pines City Convention Center', 'location'],
+      ['Next Session', 'Q&A and Open Forum · 2:30 PM', 'ticker'],
+      ['#DigitalPH2026', 'Share your takeaways', 'pill']] },
+    { name: 'Basketball League Finals', slots: [
+      ['Coach Danilo Pascual', 'Head Coach · Mabini Warriors', 'wipe'],
+      ['Jerome Agustin', 'Finals MVP Candidate', 'pb_sports'],
+      ['Ma. Cristina Ocampo', 'League Commissioner', 'glass'],
+      ['Mabini Warriors vs. Rizal Titans', 'Game 7 · Championship', 'pb_event'],
+      ['Score Update', 'Warriors 78 – Titans 74 · 4th Quarter', 'pb_news']] }
   ];
+  /* A fresh style in a template, with that template's own colors and sizes. */
+  const styleForTemplate = (tpl) => Object.assign(LT.defaultStyle(LT.isCustomTpl(tpl) ? 'clean' : tpl), { template: tpl }, tplColors(tpl));
   function nextSampleEvent() {
     const used = new Set(state.groups.map((x) => x.name));
     return SAMPLE_EVENTS.find((e) => !used.has(e.name)) || SAMPLE_EVENTS[state.groups.length % SAMPLE_EVENTS.length];
@@ -1472,7 +1471,7 @@
       case 'g-add-sample': {
         const ev = nextSampleEvent(), from = sel();
         const ng = { id: LT.uid(), name: uniqueGroupName(ev.name), archived: false, slots: [] };
-        ev.slots.forEach(([nm, ti], i) => { const sl = mkSlot(nm, ti, 'clean', from ? from.hide : 8, i < 9 ? 'Ctrl+' + (i + 1) : ''); sl.style = newSlotStyle(ng, from); ng.slots.push(sl); });
+        ev.slots.forEach(([nm, ti, tpl], i) => { const sl = mkSlot(nm, ti, 'clean', from ? from.hide : 8, i < 9 ? 'Ctrl+' + (i + 1) : ''); sl.style = styleForTemplate(tpl); ng.slots.push(sl); });
         withUndo('Added sample group ' + ng.name + ' (' + nSlots(ng) + ')', () => { state.groups.push(ng); openGroup(ng); });
         break;
       }

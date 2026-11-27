@@ -426,7 +426,8 @@
         '<button class="btn sm primary" data-act="push-live">Update on air</button></div>' : '';
     const onAir = pending + '<div class="row gap8">' +
       (live.visible && s && isLive(s.id) ? '<button class="btn live big grow" data-act="hide">Hide (Ctrl+H)</button>'
-        : '<button class="btn primary big grow" data-act="show"' + (s ? '' : ' disabled') + (live.visible ? ' title="Replaces what is on air"' : '') + '>Show to Program</button>') +
+        : '<button class="btn primary big grow" data-act="show"' + (s && (s.name || s.title) ? (live.visible ? ' title="Replaces what is on air"' : '')
+            : ' disabled title="' + (s ? 'Add a name or title first (gear ⚙)' : 'Add a slot first') + '"') + '>Show to Program</button>') +
       '<button class="btn big" data-act="hide-all" style="width:100px">Hide all</button></div>';
     if (ui.picking) {
       const g = grp();
@@ -446,7 +447,7 @@
     }
     if (!s) return onAir;
     const idx = grp().slots.indexOf(s) + 1;
-    return '<div class="row between"><span class="label">SLOT ' + idx + '</span>' +
+    return '<div class="row between"><span class="label ell">SLOT ' + idx + (s.name ? ' · ' + esc(s.name.toUpperCase()) : '') + '</span>' +
       '<button class="icon sm-icon" data-act="slot-gear" data-id="' + s.id + '" title="Slot settings" aria-label="Settings for ' + esc(s.name || 'slot ' + idx) + '">' + ICON_GEAR + '</button></div>' + onAir;
   }
 
@@ -571,20 +572,20 @@
     return '<p class="note tiny">Changes show in the preview right away. Slots on air that use this template update when you click <b>Done</b>.</p>' +
       '<div class="settings">' +
       '<div class="sec">' + secHead('TEMPLATE', '') + '<label class="field">Template name<input data-tplname="' + c.id + '" value="' + esc(c.name) + '"></label></div>' +
-      '<div class="sec">' + secHead('LAYOUT', '') + '<label class="field">Arrangement' + sel_('layout', TPL_LAYOUTS) + '</label>' +
+      '<div class="sec">' + secHead('LAYOUT', 'tdef-reset-layout') + '<label class="field">Arrangement' + sel_('layout', TPL_LAYOUTS) + '</label>' +
         '<label class="field">Boxes' + sel_('boxes', TPL_BOXES) + '</label>' +
         '<div class="grid2"><label class="field">Text alignment' + sel_('textAlign', TPL_ALIGNS) + '</label>' +
         '<label class="field">Logo position' + sel_('logoPos', TPL_LOGOS) + '</label></div>' +
         '<label class="field">Logo when 2 names are combined' + sel_('combinedLogo', TPL_CLOGOS) + '</label>' +
         '<p class="note tiny">The logo shows when the slot has one (Style → Logo). “Combined” = Combine 2 names, side by side or stacked; one line always shows it once.</p></div>' +
-      '<div class="sec">' + secHead('ACCENT', '') + '<div class="grid2"><label class="field">Style' + sel_('accent', TPL_ACCENTS) + '</label>' +
+      '<div class="sec">' + secHead('ACCENT', 'tdef-reset-accent') + '<div class="grid2"><label class="field">Style' + sel_('accent', TPL_ACCENTS) + '</label>' +
         num('accentSize', 'Size (px)', 0, 60) + '</div></div>' +
-      '<div class="sec">' + secHead('SHAPE', '') + '<div class="grid2">' + num('radius', 'Corner roundness (px)', 0, 200) + num('spacing', 'Spacing (%)', 40, 250, 5) +
+      '<div class="sec">' + secHead('SHAPE', 'tdef-reset-shape') + '<div class="grid2">' + num('radius', 'Corner roundness (px)', 0, 200) + num('spacing', 'Spacing (%)', 40, 250, 5) +
         '<label class="field">Shadow' + sel_('shadow', TPL_SHADOWS) + '</label></div>' + chk('glass', 'Blur the video behind (glass) — use with box opacity') + '</div>' +
-      '<div class="sec">' + secHead('TEXT', '') + '<div class="grid2"><label class="field">Name weight' + sel_('nameWeight', TPL_WEIGHTS) + '</label>' +
+      '<div class="sec">' + secHead('TEXT', 'tdef-reset-text') + '<div class="grid2"><label class="field">Name weight' + sel_('nameWeight', TPL_WEIGHTS) + '</label>' +
         '<label class="field">Title weight' + sel_('titleWeight', TPL_WEIGHTS) + '</label>' + num('nameSize', 'Name size (px)', 6, 400) + num('titleSize', 'Title size (px)', 6, 400) +
         num('titleSpacing', 'Title letter spacing (%)', 0, 50) + '</div>' + chk('nameUpper', 'NAME IN CAPITALS') + chk('titleUpper', 'TITLE IN CAPITALS') + '</div>' +
-      '<div class="sec">' + secHead('DEFAULT COLORS', '') + '<p class="note tiny">Used when a slot picks this template (the slot can still change them).</p><div class="grid2">' +
+      '<div class="sec">' + secHead('DEFAULT COLORS', 'tdef-reset-colors') + '<p class="note tiny">Used when a slot picks this template (the slot can still change them).</p><div class="grid2">' +
         col('accent', 'Accent') + col('nameBg', 'Name box') + col('nameColor', 'Name text') + col('titleBg', 'Title box') + col('titleColor', 'Title text') + '</div></div>' +
       '</div>' +
       '<div class="set-head"><h2>Template · ' + esc(c.name) + '</h2><div class="row gap6 wrap">' +
@@ -1349,7 +1350,7 @@
       }
       case 'layout': if (s) { s.combine = Object.assign({}, comb(s), { layout: v }); save(); render(); changed(); } break;
       case 'reset-combine': if (s) { withUndo('Combine settings reset', () => { delete s.combine; }); changed(); } break;
-      case 'show': if (s) showSlot(s); break;
+      case 'show': if (s && (s.name || s.title)) showSlot(s); break;
       case 'push-live': pushLive(); render(); toast('Program updated'); break;
       case 'hide': case 'hide-all': if (ui.queueTimer) stopQueue(true); hideAll(); break;
 
@@ -1405,6 +1406,17 @@
         state.templates.push(c); save(); render(); openTplEditor(c.id); break;
       }
       case 'tpl-edit': openTplEditor(id); break;
+      case 'tdef-reset-layout': case 'tdef-reset-accent': case 'tdef-reset-shape': case 'tdef-reset-text': case 'tdef-reset-colors': {
+        const c = userTpl(ui.tplId); if (!c) break;
+        const KEYS = { layout: ['layout', 'boxes', 'textAlign', 'logoPos', 'combinedLogo'], accent: ['accent', 'accentSize'],
+          shape: ['radius', 'spacing', 'shadow', 'glass'], text: ['nameWeight', 'titleWeight', 'nameUpper', 'titleUpper', 'titleSpacing', 'nameSize', 'titleSize'], colors: ['colors'] };
+        const part = act.slice('tdef-reset-'.length), def = LT.defaultTplDef();
+        withUndo(part.charAt(0).toUpperCase() + part.slice(1) + ' reset to defaults', () => {
+          c.def = LT.normalizeTplDef(c.def);
+          KEYS[part].forEach((k) => { c.def[k] = LT.clone(def[k]); });
+        });
+        changed(); break;
+      }
       case 'tpl-dup': {
         const src = customTpl(id); if (!src) break;
         const c = { id: 'ct_' + LT.uid(), name: uniqueTplName(src.name + ' (copy)'), def: LT.clone(src.def) };

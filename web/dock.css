@@ -218,3 +218,4 @@ body.popwin { display: flex; flex-direction: column; min-height: 100vh; }
 /* "+ New template" card in the Templates grid */
 .tpl.tpl-new { border-style: dashed; align-items: center; justify-content: center; color: var(--muted); }
 .tpl.tpl-new .plus { font-size: 22px; line-height: 1; }
+.label.ell { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }

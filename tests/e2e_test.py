@@ -103,6 +103,8 @@ async def main():
                 await dock.locator('.slot.sel .gear').click()
             w = await pi.value
             await w.wait_for_selector('[data-slot="hide"]')
+            # wait until its preview has loaded and drawn the slot (clicks before that, e.g. "Preview in", would be lost)
+            await w.frame_locator('#pv').locator('#lt .card').first.wait_for(state='attached', timeout=10000)
             return w
 
         # Slot settings: gear per slot opens a separate window with Slot / Combine / Style groups

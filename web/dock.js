@@ -990,7 +990,10 @@
         (state.fonts.length ? '<div class="warn">Uploaded fonts are included. Only share fonts whose license allows it — untick Fonts if unsure.</div>' : '') +
         '<div class="grid2"><label class="field">File name<input id="exp-name" value="' + esc(m.fileName) + '"></label>' +
         '<label class="field">File type<select id="exp-ext">' + options([{ id: '.nameplate', name: '.nameplate' }, { id: '.l3pack', name: '.l3pack (Nameplate 1.1)' }], state.settings.exportExt) + '</select></label></div>' +
-        '<div class="row gap8" style="justify-content:flex-end"><button class="btn" data-act="m-close">Cancel</button><button class="btn" data-act="exp-theme">Theme only</button><button class="btn primary" data-act="exp-go">Export</button></div>';
+        '<div class="row gap8" style="justify-content:flex-end"><button class="btn" data-act="m-close">Cancel</button><button class="btn" data-act="exp-theme">Theme only…</button><button class="btn primary" data-act="exp-go">Export…</button></div>' +
+        '<p class="note tiny">' + (typeof (modalDoc || document).defaultView.showSaveFilePicker === 'function'
+          ? 'Next you choose the folder and file name. Nameplate remembers the last folder.'
+          : 'The file goes to your Downloads folder.') + '</p>';
     } else if (m.type === 'import') {
       const d = m.data, c = m.counts;
       h = '<h2>Import package</h2><p class="small muted">' + esc(m.fileName) + ' · made with v' + esc(d.version || '?') + '</p>' +
@@ -1130,6 +1133,28 @@
       if (name) out.push({ name, title });
     });
     return out;
+  }
+  /* Save an export where the user chooses (folder + file name) with the browser's "Save as" window.
+     It remembers the last folder (id 'nameplate-export'). Must be called straight from the click (user gesture),
+     from the window that was clicked. Falls back to a normal download where that window isn't available. */
+  async function saveExport(win, name, text) {
+    const picker = win && win.showSaveFilePicker;
+    if (typeof picker === 'function') {
+      let handle;
+      try {
+        handle = await picker.call(win, { suggestedName: name, id: 'nameplate-export', startIn: 'documents',
+          types: [{ description: 'Nameplate package', accept: { 'application/json': ['.nameplate', '.l3pack'] } }] });
+      } catch (e) {
+        if (e && e.name === 'AbortError') return null;          // the user closed the Save window
+        handle = null;                                           // not allowed here → download instead
+      }
+      if (handle) {
+        const w = await handle.createWritable(); await w.write(text); await w.close();
+        return handle.name || name;
+      }
+    }
+    download(name, text);
+    return name;
   }
   function download(name, text) {
     const a = document.createElement('a');
@@ -1483,8 +1508,10 @@
           name += '-theme';
         } else data = buildExport(m.parts, m.groupId);
         name += ext;
-        download(name, JSON.stringify(data, null, 1));
-        ui.modal = null; renderModal(); toast('Exported ' + name); break;
+        const text = JSON.stringify(data, null, 1);
+        const saved = await saveExport(actDoc.defaultView || window, name, text);
+        if (saved === null) break;                               // cancelled: keep the export dialog open
+        ui.modal = null; renderModal(); toast('Exported ' + saved); break;
       }
       case 'imp-mode': ui.modal.mode = v; renderModal(); break;
       case 'imp-go': { const m = ui.modal; ui.modal = null; renderModal(); applyImport(m.data, m.mode); break; }

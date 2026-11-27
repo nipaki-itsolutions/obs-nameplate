@@ -514,6 +514,22 @@ async def main():
         gw = await open_general('transfer')
         await gw.click('[data-act="open-export"]')
         check('Export dialog opens in the settings window', await gw.is_visible('[data-act="exp-go"]'))
+        # Choose the folder: the browser's Save window (stand-in here records what would be saved)
+        await gw.evaluate("""() => { window.showSaveFilePicker = async (o) => { window.__pick = o;
+          return { name: 'Picked.nameplate', createWritable: async () => ({ write: async (t) => { window.__saved = t; }, close: async () => {} }) }; }; }""")
+        await gw.click('[data-act="exp-go"]')
+        await gw.wait_for_timeout(300)
+        pick = await gw.evaluate("JSON.stringify({ name: window.__pick && window.__pick.suggestedName, id: window.__pick && window.__pick.id, ok: !!(window.__saved && JSON.parse(window.__saved).format === 'l3pack') })")
+        check('Export asks where to save (folder + name)', '"ok":true' in pick and '.nameplate' in pick and 'nameplate-export' in pick, pick)
+        check('Saved name shown', 'Exported Picked.nameplate' in await gw.inner_text('#toast'))
+        # Cancelling the Save window keeps the export dialog open
+        await gw.click('[data-act="open-export"]')
+        await gw.evaluate("""() => { window.showSaveFilePicker = async () => { const e = new Error('cancel'); e.name = 'AbortError'; throw e; }; }""")
+        await gw.click('[data-act="exp-go"]')
+        await gw.wait_for_timeout(300)
+        check('Cancel keeps the export dialog open', await gw.is_visible('[data-act="exp-go"]'))
+        # Without the Save window (older browsers): normal download
+        await gw.evaluate("() => { window.showSaveFilePicker = undefined; }")
         async with dock.expect_download() as dl:
             await gw.click('[data-act="exp-go"]')
         download = await dl.value

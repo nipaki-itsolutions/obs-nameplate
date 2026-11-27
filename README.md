@@ -75,7 +75,7 @@ The WebSocket is also needed for **scene triggers**.
 - **Guests**: import a CSV / paste from Excel → slots.
 - **Queue**: auto-rotate through ticked slots, interval, loop.
 - **Triggers**: when an OBS scene goes live → show a slot or hide (needs WebSocket).
-- **Export / Import** `.nameplate` (older `.l3pack` files still import; you can also export as `.l3pack` for Nameplate 1.1): groups, styles, logos, sounds, fonts, themes, triggers and settings in one file. Import shows a preview and lets you **Replace** or **Merge**.
+- **Export / Import** `.nameplate` (older `.l3pack` files still import; you can also export as `.l3pack` for Nameplate 1.1): groups, styles, logos, sounds, fonts, themes, triggers and settings in one file. **Export…** opens a *Save as* window where you choose the **folder and file name** (Nameplate remembers the last folder); where that window isn't available the file goes to your Downloads folder. Import shows a preview and lets you **Replace** or **Merge**.
 - **Hotkeys**: Ctrl/Alt + 1–9 per slot, Ctrl+H hides. These work while the dock has focus (click inside the dock first).
 
 ## Known limits (planned for the native plugin)

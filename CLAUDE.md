@@ -15,7 +15,7 @@ web/                 The product today (no build step; open files directly)
                        ?preview=1 = the small preview iframe inside the dock
   shared.js            Templates, defaults, placement math, message bus, obs-websocket client
 samples/             sample-guests.csv
-installer/           nameplate.iss (Inno Setup 6, per-user, adds the OBS dock to user.ini; /OBSCONFIG=<file> for tests) + build.ps1 (release\: Setup.exe, .zip, SHA256SUMS.txt)
+installer/           nameplate.iss (Inno Setup 6, per-user, adds the OBS dock to user.ini; /OBSCONFIG=<file> for tests) + obs-source.ps1 (adds/removes the Nameplate browser source in the current scene collection, JSON-safe, backs up) + build.ps1 (release\: Setup.exe, .zip, SHA256SUMS.txt)
 tests/e2e_test.py    Playwright end-to-end test (dock + Program + Preview renderers)
 design/mockup/       UI mockup source (Claude Design canvas .dc.html files + canvas.json)
 design/screenshots/  Screenshots of the working web build

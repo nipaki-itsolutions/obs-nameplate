@@ -35,6 +35,10 @@ Source: "..\web\*"; DestDir: "{app}\web"; Flags: ignoreversion recursesubdirs
 Source: "..\README.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\samples\*"; DestDir: "{app}\samples"; Flags: ignoreversion
+Source: "obs-source.ps1"; DestDir: "{app}\tools"; Flags: ignoreversion
+
+[Tasks]
+Name: "addsource"; Description: "Add the Nameplate graphic (browser source) on top of every scene in my current OBS scene collection"
 
 [Icons]
 Name: "{group}\Nameplate guide (README)"; Filename: "{app}\README.md"
@@ -159,6 +163,19 @@ begin
   SetIniString('BasicWindow', 'ExtraBrowserDocks', Json, Ini);
 end;
 
+{ Add / remove the "Nameplate" browser source in OBS's current scene collection (tools\obs-source.ps1, backs up first). }
+procedure RunSourceTool(Action: String);
+var Ini, Url: String; Code: Integer;
+begin
+  Ini := ObsConfigFile();
+  if Ini = '' then Exit;
+  Url := FileUrl(ExpandConstant('{app}\web\renderer.html'));
+  if Exec('powershell.exe', '-NoProfile -ExecutionPolicy Bypass -File "' + ExpandConstant('{app}\tools\obs-source.ps1') +
+          '" -Action ' + Action + ' -ConfigIni "' + Ini + '" -Url "' + Url + '"', '', SW_HIDE, ewWaitUntilTerminated, Code) then
+    Log('obs-source.ps1 ' + Action + ' exit ' + IntToStr(Code))
+  else Log('obs-source.ps1 could not run');
+end;
+
 { ---------- wizard ---------- }
 function InitializeSetup(): Boolean;
 begin
@@ -177,6 +194,7 @@ procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if CurStep = ssPostInstall then begin
     AddDock(FileUrl(ExpandConstant('{app}\web\dock.html')));
+    if WizardIsTaskSelected('addsource') then RunSourceTool('add');
     SaveStringToFile(ExpandConstant('{app}\Browser source URL.txt'),
       'Nameplate browser source (OBS: + > Browser, untick "Local file", size 1920 x 1080):' + #13#10 +
       FileUrl(ExpandConstant('{app}\web\renderer.html')) + #13#10, False);
@@ -189,7 +207,7 @@ begin
     WizardForm.FinishedLabel.Caption :=
       'Nameplate is installed.' + #13#10#13#10 +
       '1. Start OBS. The Nameplate dock is added (Docks menu > Nameplate if you don''t see it).' + #13#10#13#10 +
-      '2. Add the graphic to your scenes: + > Browser, leave "Local file" unticked, size 1920 x 1080, URL:' + #13#10 +
+      '2. The Nameplate graphic was added on top of your scenes (if you kept that option ticked). To add it elsewhere: + > Browser, leave "Local file" unticked, size 1920 x 1080, URL:' + #13#10 +
       FileUrl(ExpandConstant('{app}\web\renderer.html')) + #13#10#13#10 +
       'This URL is also saved in "Browser source URL.txt" in the install folder.';
 end;
@@ -209,5 +227,8 @@ end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
-  if CurUninstallStep = usUninstall then RemoveDock();
+  if CurUninstallStep = usUninstall then begin
+    RemoveDock();
+    RunSourceTool('remove');   { only the source that points to this installation }
+  end;
 end;

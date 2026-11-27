@@ -16,10 +16,11 @@ Free, open-source lower thirds for OBS Studio. Repo: `obs-nameplate`. A **contro
 1. Download **`Nameplate-Setup-<version>.exe`** from the Releases page.
 2. **Close OBS Studio**, then run the installer. No admin rights are needed (it installs for your Windows user, in `%LOCALAPPDATA%\Programs\Nameplate`).
 3. If Windows shows **“Windows protected your PC”**: click **More info → Run anyway**. Nameplate is free and not code-signed yet; you can check the file against `SHA256SUMS.txt` on the Releases page (PowerShell: `Get-FileHash Nameplate-Setup-<version>.exe`).
-4. The installer adds the **Nameplate dock** to OBS for you (it backs up OBS's settings first, as `user.ini.nameplate-backup`). The last page shows the **Browser source URL** — it's also saved as *Browser source URL.txt* in the install folder.
-5. Start OBS and add the graphic to your scenes: **+ → Browser**, leave *Local file* unticked, size **1920 × 1080**, paste that URL.
+4. The installer adds the **Nameplate dock** to OBS for you (it backs up OBS's settings first, as `user.ini.nameplate-backup`).
+5. With the option **“Add the Nameplate graphic … on top of every scene”** ticked (default), it also adds the **Nameplate** browser source (1920 × 1080, fitted to your canvas) on top of every scene in your current scene collection. If you already have a source called *Nameplate*, it is pointed at the installed copy instead of adding a second one. The scene collection is backed up first (`<collection>.json.nameplate-backup`).
+6. Start OBS. To add the graphic to another scene collection later: **+ → Browser**, leave *Local file* unticked, size **1920 × 1080**, URL from the installer's last page (also saved as *Browser source URL.txt* in the install folder).
 
-Uninstall from Windows **Settings → Apps** (close OBS first); the dock entry is removed too. Your slots and settings stay in OBS's browser storage, so a reinstall keeps them.
+Uninstall from Windows **Settings → Apps** (close OBS first); the dock entry and the Nameplate source that points to this installation are removed too. Your slots and settings stay in OBS's browser storage, so a reinstall keeps them.
 
 **Manual install** (no installer, e.g. from `Nameplate-<version>.zip`): put the **contents of the `web` folder** into one folder, for example `C:\OBS\obs-nameplate\`, and follow *Setup* below.
 

@@ -648,7 +648,8 @@
       '<button class="btn" data-act="g-export">Export only “' + esc(grp().name) + '”…</button></div></div>' +
       '<div class="sec"><span class="label">IMPORT</span>' +
       '<p class="note">Open a .nameplate or .l3pack file. You will see what is inside, then choose <b>Replace</b> or <b>Merge</b>.</p>' +
-      '<div class="row"><button class="btn" data-act="open-import">Import package…</button></div></div>';
+      '<div class="row gap8 wrap"><button class="btn" data-act="open-import">Import package…</button><button class="btn" data-act="open-paste">Paste package…</button></div>' +
+      '<p class="note tiny">Paste package: for a package you copied (e.g. with Copy package inside OBS).</p></div>';
   }
 
   /* ---------- Event groups window (gear in the EVENT GROUP header): add, rename, export, duplicate, archive, remove ---------- */
@@ -1013,10 +1014,18 @@
         (state.fonts.length ? '<div class="warn">Uploaded fonts are included. Only share fonts whose license allows it — untick Fonts if unsure.</div>' : '') +
         '<div class="grid2"><label class="field">File name<input id="exp-name" value="' + esc(m.fileName) + '"></label>' +
         '<label class="field">File type<select id="exp-ext">' + options([{ id: '.nameplate', name: '.nameplate' }, { id: '.l3pack', name: '.l3pack (Nameplate 1.1)' }], state.settings.exportExt) + '</select></label></div>' +
-        '<div class="row gap8" style="justify-content:flex-end"><button class="btn" data-act="m-close">Cancel</button><button class="btn" data-act="exp-theme">Theme only…</button><button class="btn primary" data-act="exp-go">Export…</button></div>' +
-        '<p class="note tiny">' + (typeof (modalDoc || document).defaultView.showSaveFilePicker === 'function'
-          ? 'Next you choose the folder and file name. Nameplate remembers the last folder.'
-          : 'The file goes to your Downloads folder.') + '</p>';
+        (inObs()
+          ? '<div class="row gap8" style="justify-content:flex-end"><button class="btn" data-act="m-close">Cancel</button>' +
+              '<button class="btn" data-act="exp-theme" data-copy="1">Copy theme only</button><button class="btn primary" data-act="exp-go" data-copy="1">Copy package</button></div>' +
+            '<div class="warn">OBS can’t save files from a dock, so the package is copied instead. Then: open <b>Notepad</b> → paste (Ctrl+V) → <b>File → Save as</b> → choose the folder → <i>Save as type</i>: <b>All files</b> → name it <b>' + esc(m.fileName) + esc(state.settings.exportExt) + '</b>.</div>'
+          : '<div class="row gap8" style="justify-content:flex-end"><button class="btn" data-act="m-close">Cancel</button><button class="btn" data-act="exp-theme">Theme only…</button><button class="btn primary" data-act="exp-go">Export…</button></div>' +
+            '<p class="note tiny">' + (typeof (modalDoc || document).defaultView.showSaveFilePicker === 'function'
+              ? 'Next you choose the folder and file name. Nameplate remembers the last folder.'
+              : 'The file goes to your Downloads folder.') + '</p>');
+    } else if (m.type === 'paste') {
+      h = '<h2>Paste package</h2><p class="note">Paste the package text here (Ctrl+V). It starts with <code>{"format": "l3pack"</code>.</p>' +
+        '<label class="field">Package<textarea id="paste-text" placeholder="Paste here"></textarea></label>' +
+        '<div class="row gap8" style="justify-content:flex-end"><button class="btn" data-act="m-close">Cancel</button><button class="btn primary" data-act="paste-go">Continue</button></div>';
     } else if (m.type === 'import') {
       const d = m.data, c = m.counts;
       h = '<h2>Import package</h2><p class="small muted">' + esc(m.fileName) + ' · made with v' + esc(d.version || '?') + '</p>' +
@@ -1156,6 +1165,19 @@
       if (name) out.push({ name, title });
     });
     return out;
+  }
+  /* Inside OBS the dock's browser can't save files (no Save window, downloads are silently dropped — seen in OBS 33).
+     There, Export copies the package and the user saves it with Notepad. OBS's browser names itself "OBS/<version>". */
+  const inObs = () => /\bOBS\//.test(navigator.userAgent) || !!window.obsstudio;
+  function copyText(win, text) {
+    const d = win.document;
+    const ta = d.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed'; ta.style.left = '-9999px'; d.body.appendChild(ta); ta.select();
+    let ok = false;
+    try { ok = d.execCommand('copy'); } catch (e) { ok = false; }
+    ta.remove();
+    if (!ok && win.navigator.clipboard) { win.navigator.clipboard.writeText(text).catch(() => {}); ok = true; }
+    return ok;
   }
   /* Save an export where the user chooses (folder + file name) with the browser's "Save as" window.
      It remembers the last folder (id 'nameplate-export'). Must be called straight from the click (user gesture),
@@ -1539,9 +1561,24 @@
         } else data = buildExport(m.parts, m.groupId);
         name += ext;
         const text = JSON.stringify(data, null, 1);
+        if (el.dataset.copy) {                                     // inside OBS: copy, then save with Notepad
+          const okCopy = copyText(actDoc.defaultView || window, text);
+          ui.modal = null; renderModal();
+          toast(okCopy ? 'Copied! Paste into Notepad and Save as “' + name + '” (Save as type: All files).' : 'Could not copy — please try again.', false, !okCopy);
+          break;
+        }
         const saved = await saveExport(actDoc.defaultView || window, name, text);
         if (saved === null) break;                               // cancelled: keep the export dialog open
         ui.modal = null; renderModal(); toast('Exported ' + saved); break;
+      }
+      case 'open-paste': ui.modal = { type: 'paste' }; renderModal(); { const ta = $m('#paste-text'); if (ta) ta.focus(); } break;
+      case 'paste-go': {
+        let d = null;
+        try { d = JSON.parse(($m('#paste-text').value || '').trim()); } catch (e) { d = null; }
+        if (!d || d.format !== 'l3pack') { toast('That text is not a Nameplate package.', false, true); break; }
+        const a = analyzeImport(d);
+        ui.modal = { type: 'import', data: d, fileName: 'Pasted package', mode: 'merge', counts: a.counts, warnings: a.warnings, doc: modalDoc };
+        renderModal(); break;
       }
       case 'imp-mode': ui.modal.mode = v; renderModal(); break;
       case 'imp-go': { const m = ui.modal; ui.modal = null; renderModal(); applyImport(m.data, m.mode); break; }

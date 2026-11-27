@@ -964,6 +964,31 @@ async def main():
         check('Copy a ready-made template opens an editable copy', await cw.input_value('[data-tplname]') == 'Rounded Card (copy)' and await cw.input_value('[data-tdef="radius"]') == '18')
         await click_close(cw, '[data-act="tpl-close"]')
         await close_general(gw)
+        # Inside OBS (its browser can't save files): Copy package → paste back with Paste package
+        obs_ctx = await browser.new_context(viewport={'width': 460, 'height': 900}, permissions=['clipboard-read', 'clipboard-write'],
+                                            user_agent='Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/127.0.0.0 OBS/33.0.3')
+        od = await obs_ctx.new_page()
+        await od.goto(WEB + 'dock.html')
+        async with od.expect_popup() as pi:
+            await od.click('[data-act="open-general"]')
+        og = await pi.value
+        await og.wait_for_selector('[data-act="gtab"]')
+        await og.click('[data-act="gtab"][data-v="transfer"]')
+        await og.click('[data-act="open-export"]')
+        check('In OBS: export offers Copy package + Notepad steps', await og.locator('[data-act="exp-go"][data-copy]').count() == 1 and 'Notepad' in await og.inner_text('#modal'))
+        await og.click('[data-act="exp-go"]')
+        copied = await og.evaluate('navigator.clipboard.readText()')
+        check('Copy package puts the package on the clipboard', '"format": "l3pack"' in copied and 'Copied!' in await og.inner_text('#toast'), copied[:40])
+        await og.click('[data-act="open-paste"]')
+        await og.fill('#paste-text', copied)
+        await og.click('[data-act="paste-go"]')
+        check('Paste package opens the import preview', await og.is_visible('[data-act="imp-go"]') and 'Pasted package' in await og.inner_text('#modal'))
+        await og.click('[data-act="m-close"]')
+        await og.click('[data-act="open-paste"]')
+        await og.fill('#paste-text', 'hello')
+        await og.click('[data-act="paste-go"]')
+        check('Pasting other text is refused', 'not a Nameplate package' in await og.inner_text('#toast'))
+        await obs_ctx.close()
         check('No JavaScript errors', not errors, '; '.join(errors))
         await browser.close()
 

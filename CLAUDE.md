@@ -50,7 +50,8 @@ Manual test: open `web/renderer.html` and `web/dock.html` in the same Chrome pro
 3. **obs-websocket fallback works** (auth + `BroadcastCustomEvent` → renderer `?ws=`).
 4. **Custom Browser Docks allow pop-ups**: the slot settings window (`window.open('')` about:blank) opens centred on screen (owner confirmed). The in-dock dialog fallback stays for setups that block pop-ups.
    **OBS blocks `window.close()`** in docks *and* in the pop-ups they open (obs-browser `OnLoadStart` sets `window.close = () => console.log('OBS browser docks cannot be closed using JavaScript.')` on every main frame). `closeWindow()` in dock.js falls back to the native `close` of a fresh inner iframe, called on the settings window — verified closing all three windows in OBS 32.2.2 with the dock unaffected. Never use it on the dock itself.
-5. Gotcha when testing: with Studio Mode's *Duplicate scene* on, sources added after a scene went to Program are not in the Program copy (`GetSourceActive` = false).
+5. **OBS docks can't save files** (OBS 33.0.3): no `showSaveFilePicker`, and `<a download>` is silently dropped (no CefDownloadHandler in obs-browser panels). Inside OBS (`inObs()`: UA contains `OBS/`) Export copies the package (Notepad → Save as) and Import has **Paste package**. File *open* dialogs (`<input type=file>`) do work. The native plugin should provide a real Save dialog.
+6. Gotcha when testing: with Studio Mode's *Duplicate scene* on, sources added after a scene went to Program are not in the Program copy (`GetSourceActive` = false).
 
 ## Debugging inside OBS (Windows)
 - Start OBS with `obs64.exe --remote-debugging-port=9222` (working dir `C:\Program Files\obs-studioin4bit`). OBS passes its command line to CEF; docks, browser sources and our pop-ups then appear at `http://127.0.0.1:9222/json/list`.

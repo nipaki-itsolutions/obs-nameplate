@@ -1,12 +1,12 @@
 ; Nameplate - Lower Thirds for OBS — Windows installer (Inno Setup 6)
 ; Installs the web build per user (no admin) and adds the "Nameplate" Custom Browser Dock to OBS.
-; Build: installer\build.ps1   (or: ISCC.exe /DAppVersion=1.2.0 installer\nameplate.iss)
+; Build: installer\build.ps1   (or: ISCC.exe /DAppVersion=1.2.1 installer\nameplate.iss)
 ; License: GPL-2.0-or-later
 ;
 ; Test switch: /OBSCONFIG="C:\path\to\user.ini" edits that file instead of the real OBS settings.
 
 #ifndef AppVersion
-  #define AppVersion "1.2.0"
+  #define AppVersion "1.2.1"
 #endif
 #define AppName "Nameplate - Lower Thirds for OBS"
 #define DockTitle "Nameplate"

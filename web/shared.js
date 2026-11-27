@@ -5,7 +5,7 @@
 (function () {
   'use strict';
   const LT = {};
-  LT.VERSION = '1.2.0';
+  LT.VERSION = '1.2.1';
   LT.CHANNEL = 'obs-lower-thirds';
   LT.STORE_KEY = 'lt-state-v1';
   LT.PROGRAM_KEY = 'lt-program-v1';

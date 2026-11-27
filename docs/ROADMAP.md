@@ -19,7 +19,7 @@ Work top to bottom. Each task ends with `python tests/e2e_test.py` green and REA
 10. Register the **Nameplate** source (wrap `browser_source`, preset URL + 1920×1080).
 11. **Global hotkeys** in OBS Settings → Hotkeys ("Show slot 1–9", "Hide"), forwarded to the dock.
 12. Migrate saved state from the web build (same `lt-*` keys if the panel origin is `file://`; otherwise one-time import via export/import).
-13. ✅ (web build, 2026-11-27: `installer/nameplate.iss` + `build.ps1` + `.github/workflows/release.yml`; tested on fake OBS settings — the native plugin will reuse it; **v1.2.0 released** 2026-11-27 with Setup.exe, .zip, SHA256SUMS) **Installer**: Inno Setup `.exe` + `.zip` from CI (template's packaging), SHA-256 checksums in release notes; README "Windows protected your PC → More info → Run anyway".
+13. ✅ (web build, 2026-11-27: `installer/nameplate.iss` + `build.ps1` + `.github/workflows/release.yml`; tested on fake OBS settings — the native plugin will reuse it; **v1.2.0 released** 2026-11-27 with Setup.exe, .zip, SHA256SUMS; **v1.2.1** adds the browser source to every scene, Copy/Paste package for OBS, sample groups, template resets) **Installer**: Inno Setup `.exe` + `.zip` from CI (template's packaging), SHA-256 checksums in release notes; README "Windows protected your PC → More info → Run anyway".
 14. Apply to **SignPath Foundation** for free signing once the repo and first release are public.
 
 ## P3 — Later

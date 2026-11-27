@@ -1,4 +1,4 @@
-# Nameplate - Lower Thirds for OBS — v1.2.0 (test build)
+# Nameplate - Lower Thirds for OBS — v1.2.1
 
 Free, open-source lower thirds for OBS Studio. Repo: `obs-nameplate`. A **control dock** inside OBS sends what to show to a **renderer** browser source.
 

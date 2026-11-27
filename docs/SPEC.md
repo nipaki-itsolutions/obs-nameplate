@@ -1,4 +1,4 @@
-# Feature spec — Nameplate v1.2.0
+# Feature spec — Nameplate v1.2.1
 
 Status key: **Done** = in `web/` and covered by `tests/e2e_test.py` · **Partial** · **Planned**.
 

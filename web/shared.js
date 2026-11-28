@@ -5,7 +5,7 @@
 (function () {
   'use strict';
   const LT = {};
-  LT.VERSION = '1.4.0';
+  LT.VERSION = '1.4.1';
   /* "Support Nameplate" link (Settings → About). The plugin opens it in the default browser and only accepts
      https://ko-fi.com/ and https://github.com/ links (save-server.cpp /open). Empty = link hidden. */
   LT.DONATE_URL = 'https://ko-fi.com/nipaki';

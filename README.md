@@ -1,4 +1,4 @@
-# Nameplate - Lower Thirds for OBS — v1.4.0
+# Nameplate - Lower Thirds for OBS — v1.4.1
 
 ## Support Nameplate
 

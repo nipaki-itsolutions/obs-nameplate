@@ -9,7 +9,7 @@
 ; Test switch: /OBSCONFIG="C:\path\to\user.ini" edits that file instead of the real OBS settings.
 
 #ifndef AppVersion
-  #define AppVersion "1.3.1"
+  #define AppVersion "1.4.0"
 #endif
 #ifndef PluginDir
   #define PluginDir "..\release\plugin\obs-nameplate"

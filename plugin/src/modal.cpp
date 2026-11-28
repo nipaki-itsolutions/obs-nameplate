@@ -18,8 +18,10 @@ the Free Software Foundation; either version 2 of the License, or
  *
  * No flash of the normal window first: a WinEvent hook (in-context, so it runs while the window is being
  * created) makes every new browser pop-up of this process invisible. A timer on the UI thread then looks at
- * its title: "Nameplate – …" windows are turned into the modal and then shown; any other pop-up (other
- * plugins' docks) is shown again as soon as its title is known (at most 1.5 s).
+ * its title: "Nameplate – …" windows are turned into the modal while still invisible, and shown once the page
+ * says its styles are loaded (the /modal request, sent after dock.css has loaded) — so there is no white page
+ * either; at most 0.8 s later in any case. Any other pop-up (other plugins' docks) is shown again as soon as
+ * its title is known (at most 1.5 s).
  */
 
 #include <obs-module.h>
@@ -32,8 +34,10 @@ the Free Software Foundation; either version 2 of the License, or
 #include <QWidget>
 
 #include <algorithm>
+#include <map>
 #include <memory>
 #include <mutex>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -54,7 +58,8 @@ QTimer *watch = nullptr;           // no parent on purpose: it must outlive any 
 struct find_ctx {
 	std::wstring title;
 	HWND found;
-	bool already; // a window with this title is already a modal (the hook got there first)
+	bool already;  // a window with this title is already a modal (the hook got there first)
+	HWND existing; // that window
 };
 
 BOOL CALLBACK find_window(HWND hwnd, LPARAM lp)
@@ -69,6 +74,7 @@ BOOL CALLBACK find_window(HWND hwnd, LPARAM lp)
 		for (HWND m : modals)
 			if (m == hwnd) {
 				ctx->already = true;
+				ctx->existing = hwnd;
 				return TRUE; // already ours: keep looking (a second window can share a title)
 			}
 		ctx->found = hwnd;
@@ -203,6 +209,9 @@ std::mutex pending_mutex;
 std::vector<std::pair<HWND, ULONGLONG>> pending; // new pop-ups kept invisible, with the time they were created
 HWINEVENTHOOK create_hook = nullptr;
 QTimer *sweeper = nullptr;
+std::map<HWND, ULONGLONG> waiting; // our modals, styled but still invisible: since when
+std::set<HWND> ready;              // the page said its styles are loaded (/modal request)
+const ULONGLONG REVEAL_TIMEOUT = 800; // ms: show anyway if the page never says so
 
 void set_invisible(HWND hwnd, bool invisible)
 {
@@ -255,7 +264,7 @@ void sweep_pending(void)
 				known = known || m == hwnd;
 			if (!known)
 				make_modal(hwnd); // styled, centred and sized while still invisible
-			set_invisible(hwnd, false);
+			waiting.emplace(hwnd, now); // shown when the page is ready (see reveal_ready)
 		} else if (other || now - item.second > 1500) {
 			set_invisible(hwnd, false); // someone else's pop-up: show it as it was
 		} else {
@@ -266,6 +275,22 @@ void sweep_pending(void)
 		std::lock_guard<std::mutex> lock(pending_mutex);
 		pending.insert(pending.end(), keep.begin(), keep.end());
 	}
+	// show our modals once their page is ready (styles loaded), or after REVEAL_TIMEOUT
+	for (auto it = waiting.begin(); it != waiting.end();) {
+		HWND hwnd = it->first;
+		if (!IsWindow(hwnd)) {
+			ready.erase(hwnd);
+			it = waiting.erase(it);
+		} else if (ready.count(hwnd) || now - it->second > REVEAL_TIMEOUT) {
+			set_invisible(hwnd, false);
+			ready.erase(hwnd);
+			it = waiting.erase(it);
+		} else {
+			++it;
+		}
+	}
+	for (auto it = ready.begin(); it != ready.end();) // forget windows that are gone
+		it = IsWindow(*it) ? std::next(it) : ready.erase(it);
 }
 
 } // namespace
@@ -301,6 +326,11 @@ void nameplate_remove_modal_hook(void)
 		sweeper = nullptr;
 	}
 	sweep_pending(); // never leave a window invisible
+	for (auto &item : waiting)
+		if (IsWindow(item.first))
+			set_invisible(item.first, false);
+	waiting.clear();
+	ready.clear();
 	std::lock_guard<std::mutex> lock(pending_mutex);
 	for (auto &item : pending)
 		if (IsWindow(item.first))
@@ -317,10 +347,16 @@ void nameplate_make_modal(const QString &title)
 	auto *timer = new QTimer();
 	timer->setInterval(100);
 	QObject::connect(timer, &QTimer::timeout, timer, [timer, tries, title]() {
-		find_ctx ctx{title.toStdWString(), nullptr, false};
+		find_ctx ctx{title.toStdWString(), nullptr, false, nullptr};
 		EnumWindows(find_window, reinterpret_cast<LPARAM>(&ctx));
-		if (ctx.found && !ctx.already)
-			make_modal(ctx.found);
+		if (ctx.found && !ctx.already) {
+			make_modal(ctx.found); // not seen by the hook (yet): style it now
+			ready.insert(ctx.found);
+			if (!waiting.count(ctx.found))
+				set_invisible(ctx.found, false);
+		} else if (ctx.already && ctx.existing) {
+			ready.insert(ctx.existing); // page is ready: the sweep shows it right away
+		}
 		if (ctx.found || ctx.already || ++*tries >= 30) {
 			if (!ctx.found && !ctx.already)
 				obs_log(LOG_INFO, "modal: window not found: %s", title.toUtf8().constData());

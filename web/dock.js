@@ -778,13 +778,24 @@
       // (e.g. "+ New theme" in the Settings window). Same origin, so the dock can still fill and drive it.
       const from = (actDoc && actDoc.defaultView) || window;
       try { w = from.open('', o.name, 'popup=yes,width=' + W + ',height=' + H + ',left=' + left + ',top=' + top); } catch (e) { w = null; }
-      try { if (w && w.document) { wins[k] = w; setupWin(k); askModal(w); } } catch (e) { wins[k] = null; }
+      try { if (w && w.document) { wins[k] = w; setupWin(k); whenStyled(w, () => askModal(w)); } } catch (e) { wins[k] = null; }
     }
     if (winDoc(k)) { render(); try { wins[k].focus(); } catch (e) { /* ignore */ } return; }
     ui.modal = { type: k, doc: document }; renderModal(); render();
   }
   /* With the native plugin (Windows): the plugin turns the new window into a modal over OBS — centred on the OBS
      window, no title bar, OBS dimmed until it closes (plugin/src/modal.cpp). It finds the window by its title. */
+  /* Run fn once the window's dock.css has loaded (at most 600 ms later), so the plugin shows a finished page. */
+  function whenStyled(w, fn) {
+    let done = false;
+    const go = () => { if (!done) { done = true; fn(); } };
+    try {
+      const l = w.document.querySelector('link[rel="stylesheet"]');
+      if (!l || l.sheet) { go(); return; }
+      l.addEventListener('load', go); l.addEventListener('error', go);
+    } catch (e) { go(); return; }
+    setTimeout(go, 600);
+  }
   function askModal(w) {
     const url = window.nameplateHost && window.nameplateHost.modalUrl;
     if (!url) return;
@@ -799,6 +810,7 @@
     const w = wins[k], d = w.document, abs = (f) => esc(new URL(f, location.href).href);
     d.open();
     d.write('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' + esc(WIN[k].title()) + '</title>' +
+      '<style>html,body{background:#14171C;color:#E6E8EC;margin:0}</style>' +    // dark from the first paint (no white flash)
       '<link rel="stylesheet" href="' + abs('dock.css') + '"></head><body class="popwin">' +
       (WIN[k].preview
         ? '<section class="pop-pv"><div class="pv-head"><span class="label">PREVIEW</span><span id="pv-name" class="muted small"></span><div class="grow"></div>' +

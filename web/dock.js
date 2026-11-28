@@ -406,8 +406,7 @@
       (ui.picking ? '' : '<button class="icon sm-icon" data-act="slot-add" aria-label="Add slot" title="Add slot">' + ICON_PLUS + '</button>') + '</div></div>' +
       (g.slots.length >= SEARCH_MIN ? '<input class="inp" type="search" data-search placeholder="Search slots by name or title" aria-label="Search slots" value="' + esc(ui.search) + '">' : '') +
       '<div class="slots" id="slotlist">' + slotListHtml() + '</div>' +
-      '<button class="btn ghost" data-act="slot-add">+ Add slot</button>' +
-      '<p class="note tiny">Drag ⋮⋮ or press Alt+↑/↓ to reorder. Hotkeys work while this dock is focused; Ctrl+H hides.</p></div>';
+      '<button class="btn ghost" data-act="slot-add">+ Add slot</button></div>';
   }
   const SEARCH_MIN = 8;
   function slotListHtml() {

@@ -107,15 +107,35 @@ It needs the built plugin in `release\plugin\obs-nameplate` (section 4 or 5). It
 
 ## 8. Releasing a new version
 
-1. Set the version in **both** `web/shared.js` (`LT.VERSION`) and `plugin/buildspec.json` (`"version"`).
+1. Set the version in `web/shared.js` (`LT.VERSION`), `plugin/buildspec.json` (`"version"`), the README title and `installer/nameplate.iss` (`AppVersion`).
 2. Update `README.md` if buttons or setup steps changed.
 3. Run the tests (section 3) and try the plugin in OBS.
 4. Commit, then tag and push (online):
    ```
-   git tag v1.3.0
-   git push origin v1.3.0
+   git tag v1.4.0
+   git push origin v1.4.0
    ```
    GitHub Actions → **Release (Windows)** builds the plugin and the installer, and attaches them to a GitHub Release.
+5. **With code signing set up** (below): the release run stops twice and waits. Open SignPath, **approve** the signing request for the plugin DLL, then the one for the installer. The release appears when both are signed.
+
+### Code signing (SignPath Foundation)
+
+The policy users see is [`docs/CODE_SIGNING_POLICY.md`](CODE_SIGNING_POLICY.md). Keep it true: the team, what is signed, and the privacy notes (Google Fonts).
+
+**One-time setup** (after SignPath Foundation accepts the project):
+1. In SignPath, the project slug must be `obs-nameplate` with a signing policy `release-signing`, approval by hand.
+2. Create two artifact configurations, `plugin-dll` and `installer`, from the files in [`.signpath/artifact-configurations/`](../.signpath/artifact-configurations/).
+3. Link the GitHub repository as a trusted build system (SignPath's GitHub connector), as SignPath's instructions say.
+4. In GitHub: **Settings → Secrets and variables → Actions**:
+   - **Variables:** `SIGNPATH_ORGANIZATION_ID` = your SignPath organization ID.
+   - **Secrets:** `SIGNPATH_API_TOKEN` = an API token of a SignPath CI user that may submit signing requests.
+
+Without these two settings, the release workflow skips signing and builds unsigned files, as before.
+
+**Rules to keep** (SignPath Foundation conditions):
+- Sign only Nameplate's own files built by GitHub Actions from this repository. Never add other people's binaries.
+- Every signed file has product name **Nameplate - Lower Thirds for OBS** (`plugin/buildspec.json` `displayName`, `installer/nameplate.iss`) and the release version.
+- Use multi-factor authentication on GitHub and SignPath.
 
 ## 9. What needs internet
 

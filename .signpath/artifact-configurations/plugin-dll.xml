@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SignPath artifact configuration "plugin-dll" (copy of what is set up on signpath.io; release.yml uses the slug).
+     The GitHub artifact is a zip holding obs-nameplate.dll at its root. The product name must match the one in
+     the DLL's version info (plugin/buildspec.json "displayName"); the version is the release version. -->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <zip-file>
+    <pe-file path="obs-nameplate.dll" product-name="Nameplate - Lower Thirds for OBS">
+      <authenticode-sign />
+    </pe-file>
+  </zip-file>
+</artifact-configuration>

@@ -1,7 +1,11 @@
 name: Release (Windows)
 
-# Builds the native plugin, then the installer, zip and checksums. On a version tag (e.g. v1.3.0) they are
+# Builds the native plugin, then the installer, zip and checksums. On a version tag (e.g. v1.4.0) they are
 # attached to a GitHub Release.
+#
+# Code signing (SignPath Foundation, docs/CODE_SIGNING_POLICY.md): the signing steps run only when the repository
+# variable SIGNPATH_ORGANIZATION_ID and the secret SIGNPATH_API_TOKEN are set (Settings → Secrets and variables →
+# Actions). Each signing request waits for manual approval in SignPath. Without them, releases are built unsigned.
 on:
   workflow_dispatch:
   push:
@@ -13,6 +17,8 @@ permissions:
 jobs:
   windows:
     runs-on: windows-2022
+    env:
+      SIGNING: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -36,6 +42,30 @@ jobs:
           name: obs-nameplate-pdb
           path: release/plugin/obs-nameplate/*.pdb
 
+      # --- sign the plugin DLL before it goes into the installer and the zip ---
+      - name: Upload the plugin DLL for signing
+        if: env.SIGNING == 'true'
+        id: dll-unsigned
+        uses: actions/upload-artifact@v4
+        with:
+          name: obs-nameplate-dll-unsigned
+          path: release/plugin/obs-nameplate/obs-nameplate.dll
+          if-no-files-found: error
+
+      - name: Sign the plugin DLL (SignPath, approved by hand)
+        if: env.SIGNING == 'true'
+        uses: signpath/github-action-submit-signing-request@v1
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: obs-nameplate
+          signing-policy-slug: release-signing
+          artifact-configuration-slug: plugin-dll
+          github-artifact-id: ${{ steps.dll-unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 86400
+          output-artifact-directory: release/plugin/obs-nameplate
+
       - name: Inno Setup
         shell: pwsh
         run: |
@@ -44,6 +74,39 @@ jobs:
       - name: Build installer, zip and checksums
         shell: pwsh
         run: powershell -ExecutionPolicy Bypass -File installer\build.ps1
+
+      # --- sign the installer ---
+      - name: Upload the installer for signing
+        if: env.SIGNING == 'true'
+        id: setup-unsigned
+        uses: actions/upload-artifact@v4
+        with:
+          name: nameplate-setup-unsigned
+          path: release/Nameplate-Setup-*.exe
+          if-no-files-found: error
+
+      - name: Sign the installer (SignPath, approved by hand)
+        if: env.SIGNING == 'true'
+        uses: signpath/github-action-submit-signing-request@v1
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: obs-nameplate
+          signing-policy-slug: release-signing
+          artifact-configuration-slug: installer
+          github-artifact-id: ${{ steps.setup-unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 86400
+          output-artifact-directory: release
+
+      - name: Checksums of the final files
+        shell: pwsh
+        run: |
+          $files = Get-ChildItem release -File | Where-Object { $_.Name -like 'Nameplate-*.exe' -or $_.Name -like 'Nameplate-*.zip' }
+          $sums = $files | ForEach-Object { '{0}  {1}' -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name }
+          $sums | Set-Content -Encoding ascii release\SHA256SUMS.txt
+          $sums
+          if ($env:SIGNING -eq 'true') { Get-AuthenticodeSignature release\Nameplate-Setup-*.exe, release\plugin\obs-nameplate\obs-nameplate.dll | Format-Table Status, SignerCertificate, Path -AutoSize }
 
       - uses: actions/upload-artifact@v4
         with:

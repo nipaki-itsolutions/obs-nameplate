@@ -16,7 +16,7 @@ Free, open-source lower thirds for OBS Studio. Repo: `obs-nameplate`. A **contro
 
 1. Download **`Nameplate-Setup-<version>.exe`** from the Releases page.
 2. **Close OBS Studio**, then run the installer. No admin rights are needed. The plugin goes to `%ProgramData%\obs-studio\plugins\obs-nameplate`, and the guide and samples to `%LOCALAPPDATA%\Programs\Nameplate`.
-3. If Windows shows **“Windows protected your PC”**: click **More info → Run anyway**. Nameplate is free and not code-signed yet. You can check the file against `SHA256SUMS.txt` on the Releases page (PowerShell: `Get-FileHash Nameplate-Setup-<version>.exe`).
+3. If Windows shows **“Windows protected your PC”**: click **More info → Run anyway**. Nameplate is free and not code-signed yet (free signing through SignPath Foundation is applied for, see the [code signing policy](docs/CODE_SIGNING_POLICY.md)). You can check the file against `SHA256SUMS.txt` on the Releases page (PowerShell: `Get-FileHash Nameplate-Setup-<version>.exe`).
 4. Start OBS. The **Nameplate dock** opens on the right. If you close it, bring it back with **Docks → Nameplate**.
 5. With the option **“Add the Nameplate source on top of every scene”** ticked (the default), the **Nameplate** source is added on top of every scene in your current scene collection, fitted to your canvas. Add it anywhere else with **Sources → + → Nameplate**. There's no URL to paste.
 6. **More room:** the window button at the top of the dock (next to the gear ⚙), or **Tools → Nameplate: open as window**, moves Nameplate into its own window. It snaps to screen edges (drag it to a side, or Win+←/→), uses the wide two-column layout, and remembers its size and place. Close it, or press the button again, to put it back in the dock.
@@ -90,6 +90,12 @@ The WebSocket is also needed for **scene triggers**.
 - With the plugin on Windows, settings windows open as **modals over OBS**: centred on the OBS window, no title bar, OBS dimmed until you press **Done** (or Esc). Without the plugin they are normal windows centred on the screen.
 - Google Fonts need an internet connection; uploaded fonts work offline. Remove an uploaded font with the **×** next to it (Typography); slots that used it go back to the standard fonts.
 - Settings are saved in OBS's browser storage. Use **Settings → Import / Export** to back them up or move them to another PC.
+
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+What is signed, how releases are built and approved, the team and roles, and the privacy policy: **[docs/CODE_SIGNING_POLICY.md](docs/CODE_SIGNING_POLICY.md)**.
 
 ## License
 GPL-2.0-or-later.

@@ -8,6 +8,9 @@ include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/common/bootstrap.cmake" NO_POLICY_SCO
 
 project(${_name} VERSION ${_version})
 
+# Product name in the DLL's version info = the name on the installer (code signing needs one name everywhere)
+string(JSON PLUGIN_DISPLAY_NAME GET ${buildspec} displayName)
+
 # The dock needs the OBS main window (frontend API) and Qt widgets.
 set(ENABLE_FRONTEND_API ON CACHE BOOL "Use obs-frontend-api for UI functionality" FORCE)
 set(ENABLE_QT ON CACHE BOOL "Use Qt functionality" FORCE)

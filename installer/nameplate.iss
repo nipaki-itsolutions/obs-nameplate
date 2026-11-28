@@ -35,6 +35,11 @@ WizardStyle=modern
 LicenseFile=..\LICENSE
 UninstallDisplayName={#AppName}
 VersionInfoVersion={#AppVersion}
+; same product name and version as the plugin DLL (code signing: metadata must match on every signed file)
+VersionInfoProductName={#AppName}
+VersionInfoProductVersion={#AppVersion}
+VersionInfoDescription={#AppName} Setup
+VersionInfoCompany=Nicko
 
 [Files]
 ; the plugin (OBS 30+ loads plugins from here; ProgramData is writable without admin)

@@ -82,12 +82,13 @@ Section defaults (used by Reset): `defaultColors(tpl)`, `defaultTypography()`, `
 | `openGroup(g)` / `visibleGroups()` | Switch active group; groups that are not archived |
 | `onPreviewDrag(d)` | Applies a drag reported by the preview iframe |
 
-## Native plugin plan (next phase)
-Goal: one installer, dock and source appear automatically, real OBS hotkeys. Keep `web/` as the UI and renderer; the C++ part is a thin host.
-- Start from **obs-plugintemplate** (C++17, CMake, Qt6, GitHub Actions builds for Windows/macOS/Linux).
-- **Dock**: create a browser panel with obs-browser's panel API (`obs_browser_init_panel()` → `create_widget(url)`) pointing at the bundled `data/web/dock.html`; register with `obs_frontend_add_dock_by_id()`.
-- **Source**: register a `nameplate_source` that wraps a private `browser_source` with the bundled `renderer.html` URL and 1920×1080 preset (`?output=preview`).
-- **Hotkeys**: `obs_hotkey_register_frontend()` for "Nameplate: Show slot 1–9", "Hide"; forward to the dock (e.g. `executeJavaScript` on the panel widget, or obs-websocket vendor request). Verify which bridge is available in the target OBS versions.
-- **Data**: bundle files with `obs_module_file()`; migrate users' saved state (same `lt-*` keys work if origin stays `file://`; verify the panel's origin).
-- **Installer**: Inno Setup `.exe` (template script) + `.zip`; macOS `.pkg`; Linux `.deb`. Unsigned first; apply to SignPath Foundation for free signing.
+## Native plugin (`plugin/`, branch `native-plugin`)
+One installer, dock and source appear automatically, real OBS hotkeys. `web/` stays the UI and renderer; the C++ part is a thin host.
+- Built from **obs-plugintemplate** (`cmake/`, `CMakePresets.json` copied unchanged; deps pinned in `plugin/buildspec.json`: OBS 31.1.1 sources, obs-deps + Qt6 2025-07-11). CI: `.github/workflows/plugin.yml` (windows-2022) uploads `obs-nameplate/{bin/64bit,data}`; install to `%ProgramData%\obs-studio\plugins\`.
+- **Dock** (`plugin-main.cpp`): `obs_frontend_add_dock_by_id("nameplate-dock")` in `obs_module_load` with an empty host widget; at `FINISHED_LOADING` the browser goes in (`obs_browser_init_panel()` → `create_widget(file:///…/data/web/dock.html, nullptr)`, `allowAllPopups(true)` for the settings windows). Shown on the right on first run (`settings.json` `dock_shown`). Origin is `file://`, so it shares `lt-*` localStorage with the web build — no migration needed (verified).
+  `setStartupScript` runs **after** page load and sets `window.nameplateHost = {native, version}` + fires `nameplate-host`.
+  `browser-panel.hpp` is vendored from obs-browser; no AUTOMOC — the widget is held as `QWidget` and only virtual methods are called.
+- **Hotkeys**: `obs_hotkey_register_frontend("nameplate.show1…9" / "nameplate.hide")` → `executeJavaScript("nameplateNative.hotkey(...)")` on the UI thread. Digit N = the slot whose own hotkey ends in N (hotkeys stay with the slot). Bindings: plugin config `hotkeys.json` (saved on scene-collection save and exit).
+- **Source** (`nameplate-source.cpp`): `nameplate_source` wraps a private `browser_source` (renderer.html, 1920×1080, `reroute_audio`). Flags VIDEO | CUSTOM_DRAW | COMPOSITE (OBS rejects COMPOSITE + AUDIO); audio comes through `audio_render`.
+- Still to do: Save dialog (JS → native bridge: `titleChanged` is the only signal), "Open as window", settings as a modal over OBS, installer for the plugin (and removing the old Custom Browser Dock / browser source).
 Verify every API name above against the OBS version you target before relying on it.

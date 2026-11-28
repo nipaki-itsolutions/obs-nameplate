@@ -14,6 +14,7 @@ web/                 The product today (no build step; open files directly)
   renderer.html        Graphic output. ?output=preview is retired (renders nothing — old "Show to Preview" sources);
                        ?preview=1 = the small preview iframe inside the dock
   shared.js            Templates, defaults, placement math, message bus, obs-websocket client
+plugin/              Native OBS plugin (C++/Qt, obs-plugintemplate): Nameplate dock, OBS hotkeys, Nameplate source; CI .github/workflows/plugin.yml (see docs/ARCHITECTURE.md)
 samples/             sample-guests.csv
 installer/           nameplate.iss (Inno Setup 6, per-user, adds the OBS dock to user.ini; /OBSCONFIG=<file> for tests) + obs-source.ps1 (adds/removes the Nameplate browser source in the current scene collection, JSON-safe, backs up) + build.ps1 (release\: Setup.exe, .zip, SHA256SUMS.txt)
 tests/e2e_test.py    Playwright end-to-end test (dock + Program + Preview renderers)

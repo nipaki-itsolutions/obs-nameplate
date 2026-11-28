@@ -16,8 +16,6 @@ the Free Software Foundation; either version 2 of the License, or
 
 #include <obs-module.h>
 
-#include <cstring>
-
 #include "nameplate.h"
 #include "plugin-support.h"
 
@@ -30,6 +28,8 @@ struct nameplate_source {
 	obs_source_t *self;
 	obs_source_t *child; // private browser_source
 };
+
+void np_child_audio(void *param, obs_source_t *, const struct audio_data *in, bool muted);
 
 const char *np_get_name(void *)
 {
@@ -57,8 +57,10 @@ void *np_create(obs_data_t *, obs_source_t *source)
 	obs_data_release(s);
 	if (!np->child)
 		obs_log(LOG_WARNING, "Browser Source is not available; the Nameplate source will stay empty");
-	else
+	else {
 		obs_source_add_active_child(source, np->child);
+		obs_source_add_audio_capture_callback(np->child, np_child_audio, np);
+	}
 	return np;
 }
 
@@ -66,6 +68,7 @@ void np_destroy(void *data)
 {
 	auto *np = static_cast<nameplate_source *>(data);
 	if (np->child) {
+		obs_source_remove_audio_capture_callback(np->child, np_child_audio, np);
 		obs_source_remove_active_child(np->self, np->child);
 		obs_source_release(np->child);
 	}
@@ -96,27 +99,23 @@ void np_enum_sources(void *data, obs_source_enum_proc_t cb, void *param)
 		cb(np->self, np->child, param);
 }
 
-bool np_audio_render(void *data, uint64_t *ts_out, struct obs_source_audio_mix *audio, uint32_t mixers,
-		     size_t channels, size_t)
+/* The browser source's sound (entrance sounds, already in OBS's mix format) is re-output as this source's own
+   audio, so "Nameplate" gets a mixer strip with volume, mute and monitoring like any audio source. */
+void np_child_audio(void *param, obs_source_t *, const struct audio_data *in, bool muted)
 {
-	auto *np = static_cast<nameplate_source *>(data);
-	obs_source_t *child = np->child;
-	if (!child || obs_source_audio_pending(child))
-		return false;
-	uint64_t ts = obs_source_get_audio_timestamp(child);
-	if (!ts)
-		return false;
-	struct obs_source_audio_mix child_audio;
-	obs_source_get_audio_mix(child, &child_audio);
-	for (size_t mix = 0; mix < MAX_AUDIO_MIXES; mix++) {
-		if ((mixers & (1 << mix)) == 0)
-			continue;
-		for (size_t ch = 0; ch < channels; ch++)
-			memcpy(audio->output[mix].data[ch], child_audio.output[mix].data[ch],
-			       AUDIO_OUTPUT_FRAMES * sizeof(float));
-	}
-	*ts_out = ts;
-	return true;
+	auto *np = static_cast<nameplate_source *>(param);
+	if (muted || !in->frames)
+		return;
+	const struct audio_output_info *info = audio_output_get_info(obs_get_audio());
+	struct obs_source_audio out = {};
+	for (size_t i = 0; i < MAX_AV_PLANES; i++)
+		out.data[i] = in->data[i];
+	out.frames = in->frames;
+	out.speakers = info->speakers;
+	out.format = AUDIO_FORMAT_FLOAT_PLANAR;
+	out.samples_per_sec = info->samples_per_sec;
+	out.timestamp = in->timestamp;
+	obs_source_output_audio(np->self, &out);
 }
 
 obs_properties_t *np_properties(void *)
@@ -133,8 +132,7 @@ void nameplate_register_source(void)
 	struct obs_source_info info = {};
 	info.id = "nameplate_source";
 	info.type = OBS_SOURCE_TYPE_INPUT;
-	info.output_flags = OBS_SOURCE_VIDEO | OBS_SOURCE_CUSTOM_DRAW | OBS_SOURCE_COMPOSITE |
-			    OBS_SOURCE_DO_NOT_DUPLICATE; // composite = audio comes from audio_render (OBS rejects COMPOSITE + AUDIO)
+	info.output_flags = OBS_SOURCE_VIDEO | OBS_SOURCE_AUDIO | OBS_SOURCE_CUSTOM_DRAW | OBS_SOURCE_DO_NOT_DUPLICATE;
 	info.icon_type = OBS_ICON_TYPE_TEXT;
 	info.get_name = np_get_name;
 	info.create = np_create;
@@ -144,7 +142,6 @@ void nameplate_register_source(void)
 	info.video_render = np_render;
 	info.enum_active_sources = np_enum_sources;
 	info.enum_all_sources = np_enum_sources;
-	info.audio_render = np_audio_render;
 	info.get_properties = np_properties;
 	obs_register_source(&info);
 }

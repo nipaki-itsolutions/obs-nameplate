@@ -778,10 +778,17 @@
       // (e.g. "+ New theme" in the Settings window). Same origin, so the dock can still fill and drive it.
       const from = (actDoc && actDoc.defaultView) || window;
       try { w = from.open('', o.name, 'popup=yes,width=' + W + ',height=' + H + ',left=' + left + ',top=' + top); } catch (e) { w = null; }
-      try { if (w && w.document) { wins[k] = w; setupWin(k); } } catch (e) { wins[k] = null; }
+      try { if (w && w.document) { wins[k] = w; setupWin(k); askModal(w); } } catch (e) { wins[k] = null; }
     }
     if (winDoc(k)) { render(); try { wins[k].focus(); } catch (e) { /* ignore */ } return; }
     ui.modal = { type: k, doc: document }; renderModal(); render();
+  }
+  /* With the native plugin (Windows): the plugin turns the new window into a modal over OBS — centred on the OBS
+     window, no title bar, OBS dimmed until it closes (plugin/src/modal.cpp). It finds the window by its title. */
+  function askModal(w) {
+    const url = window.nameplateHost && window.nameplateHost.modalUrl;
+    if (!url) return;
+    try { fetch(url + '&title=' + encodeURIComponent(w.document.title), { method: 'POST' }).catch(() => {}); } catch (e) { /* ignore */ }
   }
   function openSettings(id) {
     if (id && id !== state.selId) { state.selId = id; save(); }

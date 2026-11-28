@@ -12,6 +12,8 @@ the Free Software Foundation; either version 2 of the License, or
 
 #include <string>
 
+class QString;
+
 /* file:/// URL of a page in the bundled web build (data/web/<page>), or "" if it is missing. */
 std::string nameplate_web_url(const char *page);
 
@@ -26,3 +28,9 @@ void nameplate_set_setting(const char *name, const std::string &value);
 void nameplate_start_save_server(void);
 void nameplate_stop_save_server(void);
 std::string nameplate_save_url(void);
+std::string nameplate_modal_url(void);
+
+/* Settings windows as modals over OBS (modal.cpp, Windows): find the window with this title, centre it over
+   OBS without a title bar, dim and block OBS until it closes. */
+void nameplate_make_modal(const QString &title);
+void nameplate_release_modals(void);

@@ -10,6 +10,7 @@ tests/output/. Exits non-zero on failure.
 """
 import asyncio
 import json
+import urllib.parse
 import os
 import pathlib
 import sys
@@ -1044,6 +1045,21 @@ async def main():
         await og.wait_for_timeout(500)
         check('Cancelling the plugin Save window keeps the dialog open', len(posted) == 2 and await og.is_visible('[data-act="exp-go"]'))
         await og.click('[data-act="m-close"]')
+        # With the plugin: each settings window asks to become a modal over OBS, by its title
+        modal_asks = []
+        async def fake_modal(route):
+            modal_asks.append(route.request.url)
+            await route.fulfill(status=200, headers={'Access-Control-Allow-Origin': '*'}, content_type='application/json', body='{"ok":true}')
+        await obs_ctx.route('http://127.0.0.1:47998/**', fake_modal)
+        await og.click('[data-act="general-close"]')
+        await od.evaluate("window.nameplateHost.modalUrl = 'http://127.0.0.1:47998/modal?key=k'")
+        async with od.expect_popup() as pi:
+            await od.click('[data-act="open-general"]')
+        og = await pi.value
+        await og.wait_for_selector('[data-act="gtab"]')
+        await od.wait_for_timeout(300)
+        title = await og.title()
+        check('With the plugin: a settings window asks to be a modal (by its title)', len(modal_asks) == 1 and 'key=k' in modal_asks[0] and urllib.parse.quote(title, safe='') in modal_asks[0], str(modal_asks)[:120])
         await obs_ctx.close()
         check('No JavaScript errors', not errors, '; '.join(errors))
         await browser.close()

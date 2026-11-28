@@ -21,7 +21,8 @@ with this program. If not, see <https://www.gnu.org/licenses/>
  *  - the Nameplate dock (an OBS browser panel showing the bundled web/dock.html), shown on first run;
  *  - global hotkeys in OBS Settings → Hotkeys ("Show slot with hotkey 1–9", "Hide"), forwarded to the dock;
  *  - the Nameplate source in the + menu (nameplate-source.cpp);
- *  - a real Save window for Export (save-server.cpp).
+ *  - a real Save window for Export (save-server.cpp);
+ *  - settings windows as modals over OBS (modal.cpp).
  * The dock talks to the renderer exactly like the web build (BroadcastChannel / localStorage), so the web
  * code stays the single source of truth.
  */
@@ -220,7 +221,7 @@ static void create_dock_browser(void)
 	browser->allowAllPopups(true); // the settings windows are pop-ups (window.open)
 	// Runs after each page load; tells the web code that the native plugin is here.
 	std::string startup = std::string("window.nameplateHost = { native: true, version: '") + PLUGIN_VERSION +
-			      "', saveUrl: '" + nameplate_save_url() +
+			      "', saveUrl: '" + nameplate_save_url() + "', modalUrl: '" + nameplate_modal_url() +
 			      "' }; window.dispatchEvent(new Event('nameplate-host'));";
 	browser->setStartupScript(startup);
 	dock_host->layout()->addWidget(browser);
@@ -255,6 +256,7 @@ static void on_frontend_event(enum obs_frontend_event event, void *)
 		save_hotkeys();
 		if (QCefWidget *b = dock_browser())
 			b->closeBrowser();
+		nameplate_release_modals();
 		nameplate_stop_save_server();
 	}
 }

@@ -16,6 +16,7 @@ the Free Software Foundation; either version 2 of the License, or
  *
  *   POST /save?key=<key>&name=<suggested file name>   body: the package text (text/plain, UTF-8)
  *   → {"ok":true,"file":"name.nameplate"} | {"cancelled":true} | {"ok":false,"error":"..."}
+ *   POST /modal?key=<key>&title=<window title>         → the settings window with that title becomes a modal
  */
 
 #include <obs-module.h>
@@ -116,7 +117,16 @@ void handle_request(QTcpSocket *sock, const QByteArray &head, const QByteArray &
 		reply(sock, 200, {{"ok", true}});
 		return;
 	}
-	if (method != "POST" || url.path() != "/save" || key.isEmpty() || query.queryItemValue("key") != key) {
+	if (key.isEmpty() || query.queryItemValue("key") != key) {
+		reply(sock, 403, {{"ok", false}, {"error", "forbidden"}});
+		return;
+	}
+	if (url.path() == "/modal") { // a settings window just opened: make it a modal over OBS (modal.cpp)
+		nameplate_make_modal(query.queryItemValue("title", QUrl::FullyDecoded));
+		reply(sock, 200, {{"ok", true}});
+		return;
+	}
+	if (method != "POST" || url.path() != "/save") {
 		reply(sock, 403, {{"ok", false}, {"error", "forbidden"}});
 		return;
 	}
@@ -187,6 +197,13 @@ void nameplate_stop_save_server(void)
 	delete server;
 	server = nullptr;
 	key.clear();
+}
+
+std::string nameplate_modal_url(void)
+{
+	if (!server)
+		return "";
+	return "http://127.0.0.1:" + std::to_string(server->serverPort()) + "/modal?key=" + key.toStdString();
 }
 
 std::string nameplate_save_url(void)

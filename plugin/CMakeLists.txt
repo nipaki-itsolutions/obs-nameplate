@@ -33,7 +33,7 @@ target_compile_options(
 # AUTOMOC is left off: browser-panel.hpp declares Q_OBJECT classes whose meta-object code lives in obs-browser.
 # We only call virtual methods and connect by signal name, so no moc output is needed here.
 
-target_sources(${CMAKE_PROJECT_NAME} PRIVATE src/plugin-main.cpp src/nameplate-source.cpp src/save-server.cpp src/nameplate.h)
+target_sources(${CMAKE_PROJECT_NAME} PRIVATE src/plugin-main.cpp src/nameplate-source.cpp src/save-server.cpp src/modal.cpp src/nameplate.h)
 
 set_target_properties_plugin(${CMAKE_PROJECT_NAME} PROPERTIES OUTPUT_NAME ${_name})
 

@@ -54,6 +54,6 @@ Manual test: open `web/renderer.html` and `web/dock.html` in the same Chrome pro
 6. Gotcha when testing: with Studio Mode's *Duplicate scene* on, sources added after a scene went to Program are not in the Program copy (`GetSourceActive` = false).
 
 ## Debugging inside OBS (Windows)
-- Start OBS with `obs64.exe --remote-debugging-port=9222` (working dir `C:\Program Files\obs-studioin4bit`). OBS passes its command line to CEF; docks, browser sources and our pop-ups then appear at `http://127.0.0.1:9222/json/list`.
+- Start OBS with `obs64.exe --remote-debugging-port=9222` (working dir `C:\Program Files\obs-studio\bin\64bit`). OBS passes its command line to CEF; docks, browser sources and our pop-ups then appear at `http://127.0.0.1:9222/json/list`.
 - Playwright `connect_over_cdp` does **not** work (CEF rejects browser-context management). Talk raw CDP per page (`webSocketDebuggerUrl`, `Runtime.evaluate` with `userGesture: true`, `Runtime.enable` for console). Reload a page with `location.reload()` (not `Page.reload`, which never answered).
 - obs-websocket (Tools → WebSocket Server Settings) is the other way in: scenes, sources, `GetSourceScreenshot`.

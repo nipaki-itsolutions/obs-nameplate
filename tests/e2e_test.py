@@ -366,7 +366,9 @@ async def main():
         check('Ticks survive choosing a group', '2 of' in await dock.inner_text('#foot'))
         await dock.select_option('[data-pick-target]', opts[0])
         await dock.locator('[data-act="copy-to"]').first.click()
-        check('Copy slots shows confirmation', 'Copied 2 slots' in await dock.inner_text('#toast'))
+        check('Copy slots: no message in the dock', await dock.inner_text('#toast') == '')
+        copied_to = await dock.evaluate("JSON.parse(localStorage.getItem('lt-state-v1')).groups.find(g => g.id === %r).slots.length" % opts[0])
+        check('Copy slots copies them', copied_to >= 2, str(copied_to))
 
         # Guests CSV (General Settings → Guests)
         gw = await open_general('guests')
@@ -414,9 +416,10 @@ async def main():
         await dock.locator('.slot').nth(0).click()
         await dock.locator('.slot').nth(1).click()
         await dock.click('[data-act="dup-here"]')
-        check('Duplicate here copies ticked slots in this group', await dock.locator('.slot').count() == n_before + 2 and 'Duplicated 2 slots' in await dock.inner_text('#toast'))
-        await dock.click('[data-act="undo"]')
-        check('Undo removes the duplicates', await dock.locator('.slot').count() == n_before)
+        check('Duplicate here copies ticked slots in this group', await dock.locator('.slot').count() == n_before + 2 and await dock.inner_text('#toast') == '')
+        await dock.locator('.slot').nth(0).focus()
+        await dock.keyboard.press('Control+z')
+        check('Ctrl+Z in the dock undoes (no Undo message there)', await dock.locator('.slot').count() == n_before)
 
         # Native plugin hotkeys (OBS Settings → Hotkeys) call window.nameplateNative in the dock
         key2 = await dock.evaluate("(() => { const s = JSON.parse(localStorage.getItem('lt-state-v1')); const g = s.groups.find(x => x.id === s.activeGroupId && !x.archived) || s.groups.find(x => !x.archived); const x = g.slots.find(y => y.key && y.key.slice(-1) === '2'); return x ? x.name : null; })()")

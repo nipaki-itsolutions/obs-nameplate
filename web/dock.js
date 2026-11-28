@@ -152,7 +152,9 @@
     const h = t ? '<div class="toast' + (t.err ? ' err' : '') + '" role="status"><span>' + esc(t.msg) + '</span>' +
       (t.undo && ui.undo ? '<button data-act="undo">Undo</button>' : '') +
       '<button class="x" data-act="close-toast" aria-label="Dismiss">×</button></div>' : '';
-    const where = t && docs().includes(t.doc) ? t.doc : document;     // its window was closed → the dock
+    // Messages show only in the settings window where the action happened — never in the dock (owner, 2026-11-28).
+    // Exception: an error whose window is gone (or that came from the dock) still shows in the dock.
+    const where = !t ? null : t.doc !== document && docs().includes(t.doc) ? t.doc : t.err ? document : null;
     $all('#toast').forEach((el) => { el.innerHTML = el.ownerDocument === where ? h : ''; });
   }
 
@@ -1774,6 +1776,9 @@
     if (e.key === 'Escape' && ui.modal) { if (WIN[ui.modal.type]) closeWin(ui.modal.type); else closeModal(); return; }
     if (e.key === 'Escape' && inPop) { closeWin(kindOfDoc(e.target.ownerDocument) || 'slot'); return; }
     if (ui.modal) return;
+    if (e.ctrlKey && !e.shiftKey && (e.key === 'z' || e.key === 'Z') && ui.undo && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName || '')) {
+      e.preventDefault(); undo(); return;                       // the dock shows no Undo button, so Ctrl+Z it is
+    }
     if (e.ctrlKey && (e.key === 'h' || e.key === 'H')) { e.preventDefault(); if (ui.queueTimer) stopQueue(true); hideAll(); return; }
     if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown') && e.target.dataset && e.target.dataset.gname) {
       e.preventDefault(); moveGroup(e.target.dataset.gname, e.key === 'ArrowUp' ? -1 : 1); return;

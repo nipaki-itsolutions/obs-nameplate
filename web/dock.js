@@ -887,7 +887,9 @@
         '<label class="field">Scale (%)<input type="number" min="20" max="400" step="5" data-style="scale" value="' + st.scale + '"></label></div>' +
       '<p class="note tiny">Sizes are on the 1080p canvas. Leave a size empty to use the template’s size. Scale grows or shrinks the whole lower third.</p>' +
       '<button class="btn sm" data-act="font-upload">Upload a font file…</button>' +
-      (state.fonts.length ? '<p class="note tiny">Uploaded: ' + state.fonts.map((f) => esc(f.family)).join(', ') + '. Only share fonts whose license allows it.</p>' : '') + '</div>' +
+      (state.fonts.length ? '<div class="chips">' + state.fonts.map((f) => '<span class="row gap4"><span class="chip">' + esc(f.family) + '</span>' +
+          '<button class="btn sm" data-act="font-del" data-v="' + esc(f.family) + '" aria-label="Remove uploaded font ' + esc(f.family) + '" title="Remove this font">×</button></span>').join('') + '</div>' +
+        '<p class="note tiny">Uploaded fonts. Only share fonts whose license allows it.</p>' : '') + '</div>' +
 
       '<div class="sec">' + secHead('POSITION', 'reset-pos') +
       '<div class="grid2"><button class="btn sm' + (custom ? '' : ' on') + '" data-act="pos-mode" data-v="preset">Presets</button>' +
@@ -1463,6 +1465,16 @@
       case 'sound-upload': $a('#file-sound').click(); break;
       case 'sound-remove': setStyle({ soundIn: null, soundName: '' }, true); break;
       case 'font-upload': $a('#file-font').click(); break;
+      case 'font-del': {   // remove an uploaded font; slots and themes that used it go back to the standard fonts
+        const fam = v; if (!state.fonts.some((f) => f.family === fam)) break;
+        const fix = (st) => { if (st.nameFont === fam) st.nameFont = LT.defaultTypography().nameFont; if (st.titleFont === fam) st.titleFont = LT.defaultTypography().titleFont; };
+        withUndo('Removed font ' + fam, () => {
+          state.fonts = state.fonts.filter((f) => f.family !== fam);
+          state.groups.forEach((g) => g.slots.forEach((x) => fix(x.style)));
+          state.themes.forEach((t) => fix(t.style));
+        });
+        changed(); break;
+      }
 
       /* Guests */
       case 'csv-upload': $a('#file-csv').click(); break;

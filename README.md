@@ -82,7 +82,7 @@ The WebSocket is also needed for **scene triggers**.
 ## Known limits (planned for the native plugin)
 
 - Hotkeys are not global OBS hotkeys yet; the dock must have focus.
-- Google Fonts need an internet connection; uploaded fonts work offline.
+- Google Fonts need an internet connection; uploaded fonts work offline. Remove an uploaded font with the **×** next to it (Typography); slots that used it go back to the standard fonts.
 - Settings are saved in OBS's browser storage. Use **Settings → Import / Export** to back them up or move them to another PC.
 
 ## License

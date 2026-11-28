@@ -1,6 +1,7 @@
 name: Release (Windows)
 
-# Builds the installer, zip and checksums. On a version tag (e.g. v1.2.0) they are attached to a GitHub Release.
+# Builds the native plugin, then the installer, zip and checksums. On a version tag (e.g. v1.3.0) they are
+# attached to a GitHub Release.
 on:
   workflow_dispatch:
   push:
@@ -11,20 +12,47 @@ permissions:
 
 jobs:
   windows:
-    runs-on: windows-latest
+    runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
+
+      - name: Cache OBS dependencies
+        uses: actions/cache@v4
+        with:
+          path: plugin/.deps
+          key: obs-deps-windows-${{ hashFiles('plugin/buildspec.json') }}
+
+      - name: Build the plugin
+        shell: pwsh
+        working-directory: plugin
+        run: |
+          cmake --preset windows-x64
+          cmake --build --preset windows-x64 --config RelWithDebInfo --parallel -- /consoleLoggerParameters:Summary /noLogo
+          cmake --install build_x64 --prefix "${{ github.workspace }}/release/plugin" --config RelWithDebInfo
+
+      - name: Keep the debug symbols (for crash reports)
+        uses: actions/upload-artifact@v4
+        with:
+          name: obs-nameplate-pdb
+          path: release/plugin/obs-nameplate/bin/64bit/*.pdb
+
       - name: Inno Setup
         shell: pwsh
         run: |
           if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+
       - name: Build installer, zip and checksums
         shell: pwsh
         run: powershell -ExecutionPolicy Bypass -File installer\build.ps1
+
       - uses: actions/upload-artifact@v4
         with:
           name: nameplate-windows
-          path: release/
+          path: |
+            release/Nameplate-Setup-*.exe
+            release/Nameplate-*.zip
+            release/SHA256SUMS.txt
+
       - name: Attach to the GitHub Release (tags only)
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2

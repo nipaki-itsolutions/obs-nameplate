@@ -1,32 +1,35 @@
-# Nameplate - Lower Thirds for OBS — v1.2.1
+# Nameplate - Lower Thirds for OBS — v1.3.0
 
-Free, open-source lower thirds for OBS Studio. Repo: `obs-nameplate`. A **control dock** inside OBS sends what to show to a **renderer** browser source.
+Free, open-source lower thirds for OBS Studio. Repo: `obs-nameplate`. A **control dock** inside OBS sends what to show to the **Nameplate source**. Since 1.3 it is a native OBS plugin: the dock and the source are built in, with real OBS hotkeys and a real Save window for Export.
 
 ## Files
 
 | Path | What it is |
 |---|---|
-| `web/dock.html` (+ `dock.js`, `dock.css`) | The control panel you add as an OBS dock |
-| `web/renderer.html` | The graphic itself, added as a Browser Source |
+| `web/dock.html` (+ `dock.js`, `dock.css`) | The control panel (shown in the Nameplate dock) |
+| `web/renderer.html` | The graphic itself (shown by the Nameplate source) |
 | `web/shared.js` | Templates, animations and messaging used by both |
+| `plugin/` | The native OBS plugin that hosts the two pages in OBS |
 | `samples/sample-guests.csv` | Example guest list for **Settings → Guests** |
 
-## Install on Windows (installer)
+## Install on Windows (installer, OBS 30 or newer)
 
 1. Download **`Nameplate-Setup-<version>.exe`** from the Releases page.
-2. **Close OBS Studio**, then run the installer. No admin rights are needed (it installs for your Windows user, in `%LOCALAPPDATA%\Programs\Nameplate`).
-3. If Windows shows **“Windows protected your PC”**: click **More info → Run anyway**. Nameplate is free and not code-signed yet; you can check the file against `SHA256SUMS.txt` on the Releases page (PowerShell: `Get-FileHash Nameplate-Setup-<version>.exe`).
-4. The installer adds the **Nameplate dock** to OBS for you (it backs up OBS's settings first, as `user.ini.nameplate-backup`).
-5. With the option **“Add the Nameplate graphic … on top of every scene”** ticked (default), it also adds the **Nameplate** browser source (1920 × 1080, fitted to your canvas) on top of every scene in your current scene collection. If you already have a source called *Nameplate*, it is pointed at the installed copy instead of adding a second one. The scene collection is backed up first (`<collection>.json.nameplate-backup`).
-6. Start OBS. To add the graphic to another scene collection later: **+ → Browser**, leave *Local file* unticked, size **1920 × 1080**, URL from the installer's last page (also saved as *Browser source URL.txt* in the install folder).
+2. **Close OBS Studio**, then run the installer. No admin rights are needed. The plugin goes to `%ProgramData%\obs-studio\plugins\obs-nameplate`, and the guide and samples to `%LOCALAPPDATA%\Programs\Nameplate`.
+3. If Windows shows **“Windows protected your PC”**: click **More info → Run anyway**. Nameplate is free and not code-signed yet. You can check the file against `SHA256SUMS.txt` on the Releases page (PowerShell: `Get-FileHash Nameplate-Setup-<version>.exe`).
+4. Start OBS. The **Nameplate dock** opens on the right. If you close it, bring it back with **Docks → Nameplate**.
+5. With the option **“Add the Nameplate source on top of every scene”** ticked (the default), the **Nameplate** source is added on top of every scene in your current scene collection, fitted to your canvas. Add it anywhere else with **Sources → + → Nameplate**. There's no URL to paste.
+6. **Global hotkeys** (they work even when the dock isn't focused): **OBS → Settings → Hotkeys** → *Nameplate: Show slot with hotkey 1–9* and *Nameplate: Hide*. "Hotkey 2" shows the slot whose own hotkey is Ctrl+2 or Alt+2 in the current group.
 
-Uninstall from Windows **Settings → Apps** (close OBS first); the dock entry and the Nameplate source that points to this installation are removed too. Your slots and settings stay in OBS's browser storage, so a reinstall keeps them.
+**Upgrading from 1.2 (the web build):** the installer removes the old *Nameplate* Custom Browser Dock. It turns the old *Nameplate* browser sources into the new Nameplate source in every scene collection, in the same place, with filters and volume kept. Your slots, groups and styles stay. Backups are made first: `user.ini.nameplate-backup` and `<collection>.json.nameplate-backup`.
 
-**Manual install** (no installer, e.g. from `Nameplate-<version>.zip`): put the **contents of the `web` folder** into one folder, for example `C:\OBS\obs-nameplate\`, and follow *Setup* below.
+Uninstall from Windows **Settings → Apps** (close OBS first). The plugin and its Nameplate sources are removed. Your slots and settings stay in OBS's browser storage, so a reinstall keeps them.
 
-Developers: start with `CLAUDE.md` and `docs/`.
+**Manual install** (from `Nameplate-<version>.zip`): close OBS, then copy the `obs-nameplate` folder from the zip into `C:\ProgramData\obs-studio\plugins\`.
 
-## Setup (OBS 28 or newer)
+Developers: see **[docs/DEVELOPER_GUIDE.md](docs/DEVELOPER_GUIDE.md)** (editing, testing, building the plugin and installer, also offline), then `CLAUDE.md` and `docs/`.
+
+## Without the plugin (web build in any OBS 28+, e.g. macOS or Linux)
 
 Use **file URLs** for everything (not the *Local file* checkbox). OBS loads *Local file* pages from a different internal address, and then the dock can't reach them.
 
@@ -76,12 +79,13 @@ The WebSocket is also needed for **scene triggers**.
 - **Guests**: import a CSV / paste from Excel → slots.
 - **Queue**: auto-rotate through ticked slots, interval, loop.
 - **Triggers**: when an OBS scene goes live → show a slot or hide (needs WebSocket).
-- **Export / Import** `.nameplate` (older `.l3pack` files still import; you can also export as `.l3pack` for Nameplate 1.1): groups, styles, logos, sounds, fonts, themes, triggers and settings in one file. **Inside OBS**, the dock can't save files (OBS's dock browser has no Save window and drops downloads), so Export shows **Copy package**: open **Notepad**, paste (Ctrl+V), **File → Save as**, choose the folder, *Save as type* **All files**, name it e.g. `MyShow.nameplate`. To bring it back: **Import package…** (open the file) or **Paste package…**. In a normal browser, **Export…** opens a *Save as* window (folder + file name; remembers the last folder). Import shows a preview and lets you **Replace** or **Merge**.
-- **Hotkeys**: Ctrl/Alt + 1–9 per slot, Ctrl+H hides. These work while the dock has focus (click inside the dock first).
+- **Export / Import** `.nameplate` (older `.l3pack` files still import; you can also export as `.l3pack` for Nameplate 1.1): groups, styles, logos, sounds, fonts, themes, triggers and settings in one file. With the **plugin**, **Export…** opens a Windows *Save as* window over OBS (it remembers the last folder). **Without the plugin, inside OBS** the dock can't save files (OBS's dock browser has no Save window and drops downloads), so Export shows **Copy package**: open **Notepad**, paste (Ctrl+V), **File → Save as**, choose the folder, *Save as type* **All files**, name it e.g. `MyShow.nameplate`. To bring it back: **Import package…** (open the file) or **Paste package…**. In a normal browser, **Export…** opens a *Save as* window (folder + file name; remembers the last folder). Import shows a preview and lets you **Replace** or **Merge**.
+- **Hotkeys**: Ctrl/Alt + 1–9 per slot, Ctrl+H hides, Ctrl+Z undoes. These work while the dock has focus. With the plugin, set **global** ones in **OBS → Settings → Hotkeys** (*Nameplate: …*).
+- **Messages** (e.g. *Deleted … Undo*) appear in the settings window where you did the action, never in the dock.
 
-## Known limits (planned for the native plugin)
+## Known limits
 
-- Hotkeys are not global OBS hotkeys yet; the dock must have focus.
+- Settings windows open as separate windows (a modal centred over OBS is planned).
 - Google Fonts need an internet connection; uploaded fonts work offline. Remove an uploaded font with the **×** next to it (Typography); slots that used it go back to the standard fonts.
 - Settings are saved in OBS's browser storage. Use **Settings → Import / Export** to back them up or move them to another PC.
 

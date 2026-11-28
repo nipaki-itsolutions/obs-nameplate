@@ -1,11 +1,11 @@
 # CLAUDE.md — Nameplate - Lower Thirds for OBS
 
-Context for Claude Code. Read this first, then `docs/ROADMAP.md` for what to do next.
+Context for Claude Code. Read this first, then `docs/ROADMAP.md` for what to do next. Human developer guide (offline editing, building): `docs/DEVELOPER_GUIDE.md`.
 
 ## What this is
 **Nameplate - Lower Thirds for OBS** is a free (GPL-2.0-or-later) lower-thirds tool for OBS Studio, built to match the features of paid lower-third plugins. Owner: Nicko (Philippines). Repo slug: `obs-nameplate`. Short in-app name: **Nameplate**.
 
-Current state: **v1.2.1 web build** (HTML/CSS/vanilla JS) that works today inside OBS as a Custom Browser Dock + Browser Sources. Tested in headless Chrome and, via obs-websocket, in **OBS 32.2.2 on Windows** (browser sources and the Custom Browser Dock). Next big step: wrap it in a **native C++ OBS plugin** with a one-click installer (see `docs/ROADMAP.md`).
+Current state: **v1.3.0 = native plugin** (branch `native-plugin`: `plugin/` hosts `web/` in an OBS dock + Nameplate source, OBS hotkeys, Save window; installer converts the 1.2 web-build dock/sources) on top of the **web build** (HTML/CSS/vanilla JS) that works today inside OBS as a Custom Browser Dock + Browser Sources. Tested in headless Chrome and, via obs-websocket, in **OBS 32.2.2 on Windows** (browser sources and the Custom Browser Dock). Next big step: wrap it in a **native C++ OBS plugin** with a one-click installer (see `docs/ROADMAP.md`).
 
 ## Repo layout
 ```

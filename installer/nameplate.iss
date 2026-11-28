@@ -1,12 +1,18 @@
 ; Nameplate - Lower Thirds for OBS — Windows installer (Inno Setup 6)
-; Installs the web build per user (no admin) and adds the "Nameplate" Custom Browser Dock to OBS.
-; Build: installer\build.ps1   (or: ISCC.exe /DAppVersion=1.2.1 installer\nameplate.iss)
+; Installs the native OBS plugin (dock, OBS hotkeys, Nameplate source, Save window) into
+; %ProgramData%\obs-studio\plugins\obs-nameplate (no admin needed), plus the guide and samples per user.
+; Upgrading from the web build (1.2.x, same AppId): removes its Custom Browser Dock and turns its browser
+; sources into the plugin's Nameplate source in every scene collection.
+; Build: installer\build.ps1 (needs the built plugin in release\plugin\obs-nameplate; see .github/workflows/release.yml)
 ; License: GPL-2.0-or-later
 ;
 ; Test switch: /OBSCONFIG="C:\path\to\user.ini" edits that file instead of the real OBS settings.
 
 #ifndef AppVersion
-  #define AppVersion "1.2.1"
+  #define AppVersion "1.3.0"
+#endif
+#ifndef PluginDir
+  #define PluginDir "..\release\plugin\obs-nameplate"
 #endif
 #define AppName "Nameplate - Lower Thirds for OBS"
 #define DockTitle "Nameplate"
@@ -16,7 +22,7 @@ AppId={{6B0E9B7C-2F3D-4B1E-9C55-4E6A7D1F2A10}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppPublisher=Nicko (NiPaKi IT Solutions)
-AppPublisherURL=https://github.com/
+AppPublisherURL=https://github.com/paper14/obs-nameplate
 DefaultDirName={userpf}\Nameplate
 DefaultGroupName=Nameplate
 DisableProgramGroupPage=yes
@@ -31,14 +37,20 @@ UninstallDisplayName={#AppName}
 VersionInfoVersion={#AppVersion}
 
 [Files]
-Source: "..\web\*"; DestDir: "{app}\web"; Flags: ignoreversion recursesubdirs
+; the plugin (OBS 30+ loads plugins from here; ProgramData is writable without admin)
+Source: "{#PluginDir}\*"; DestDir: "{commonappdata}\obs-studio\plugins\obs-nameplate"; Flags: ignoreversion recursesubdirs
 Source: "..\README.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\samples\*"; DestDir: "{app}\samples"; Flags: ignoreversion
 Source: "obs-source.ps1"; DestDir: "{app}\tools"; Flags: ignoreversion
 
+[InstallDelete]
+; the web build's copy (1.2.x): the plugin carries its own web files now
+Type: filesandordirs; Name: "{app}\web"
+Type: files; Name: "{app}\Browser source URL.txt"
+
 [Tasks]
-Name: "addsource"; Description: "Add the Nameplate graphic (browser source) on top of every scene in my current OBS scene collection"
+Name: "addsource"; Description: "Add the Nameplate source on top of every scene in my current OBS scene collection (if it has none)"
 
 [Icons]
 Name: "{group}\Nameplate guide (README)"; Filename: "{app}\README.md"
@@ -49,24 +61,6 @@ const
   DockMarker = '"title": "{#DockTitle}"';
 
 { ---------- small helpers ---------- }
-function FileUrl(Path: String): String;
-var S: String;
-begin
-  S := Path;
-  StringChangeEx(S, '\', '/', True);
-  StringChangeEx(S, '%', '%25', True);
-  StringChangeEx(S, ' ', '%20', True);
-  StringChangeEx(S, '#', '%23', True);
-  Result := 'file:///' + S;
-end;
-
-function NewUuid(): String;
-var I: Integer;
-begin
-  Result := '';
-  for I := 1 to 32 do Result := Result + Copy('0123456789abcdef', Random(16) + 1, 1);
-end;
-
 function CmdParam(Name: String): String;
 var I: Integer; P: String;
 begin
@@ -112,41 +106,6 @@ begin
   Result := True;
 end;
 
-function DockEntry(Url, Uuid: String): String;
-begin
-  Result := '{"title": "{#DockTitle}", "url": "' + Url + '", "uuid": "' + Uuid + '"}';
-end;
-
-{ Add the Nameplate dock, or point an existing one at the installed copy. }
-procedure AddDock(Url: String);
-var Ini, Json, Obj, Uuid, T: String; S, E, P, Q: Integer;
-begin
-  Ini := ObsConfigFile();
-  if Ini = '' then begin
-    Log('OBS settings not found; dock not added (OBS not run yet?)');
-    Exit;
-  end;
-  if not FileCopy(Ini, Ini + '.nameplate-backup', False) then Log('Could not back up ' + Ini);
-  Json := Trim(GetIniString('BasicWindow', 'ExtraBrowserDocks', '', Ini));
-  if FindDock(Json, S, E) then begin
-    Obj := Copy(Json, S, E - S + 1);
-    Uuid := NewUuid();                       { keep the existing dock's uuid so OBS keeps its position }
-    P := Pos('"uuid"', Obj);
-    if P > 0 then begin
-      T := Copy(Obj, P + 6, MaxInt);         // rest after "uuid": the value in quotes
-      Q := Pos('"', T);
-      T := Copy(T, Q + 1, MaxInt);
-      if Pos('"', T) > 1 then Uuid := Copy(T, 1, Pos('"', T) - 1);
-    end;
-    Json := Copy(Json, 1, S - 1) + DockEntry(Url, Uuid) + Copy(Json, E + 1, MaxInt);
-  end else if (Json = '') or (Json = '[]') then
-    Json := '[' + DockEntry(Url, NewUuid()) + ']'
-  else
-    Json := Copy(Json, 1, Length(Json) - 1) + ', ' + DockEntry(Url, NewUuid()) + ']';
-  SetIniString('BasicWindow', 'ExtraBrowserDocks', Json, Ini);
-  Log('Nameplate dock set in ' + Ini);
-end;
-
 procedure RemoveDock();
 var Ini, Json: String; S, E: Integer;
 begin
@@ -163,15 +122,15 @@ begin
   SetIniString('BasicWindow', 'ExtraBrowserDocks', Json, Ini);
 end;
 
-{ Add / remove the "Nameplate" browser source in OBS's current scene collection (tools\obs-source.ps1, backs up first). }
-procedure RunSourceTool(Action: String);
-var Ini, Url: String; Code: Integer;
+{ Nameplate sources in OBS's scene collections (tools\obs-source.ps1, backs up first): install = convert the web
+  build's browser sources and optionally add one; remove = delete the plugin's sources. }
+procedure RunSourceTool(Action, Extra: String);
+var Ini: String; Code: Integer;
 begin
   Ini := ObsConfigFile();
   if Ini = '' then Exit;
-  Url := FileUrl(ExpandConstant('{app}\web\renderer.html'));
   if Exec('powershell.exe', '-NoProfile -ExecutionPolicy Bypass -File "' + ExpandConstant('{app}\tools\obs-source.ps1') +
-          '" -Action ' + Action + ' -ConfigIni "' + Ini + '" -Url "' + Url + '"', '', SW_HIDE, ewWaitUntilTerminated, Code) then
+          '" -Action ' + Action + ' -ConfigIni "' + Ini + '"' + Extra, '', SW_HIDE, ewWaitUntilTerminated, Code) then
     Log('obs-source.ps1 ' + Action + ' exit ' + IntToStr(Code))
   else Log('obs-source.ps1 could not run');
 end;
@@ -183,7 +142,7 @@ begin
   if CmdParam('OBSCONFIG') <> '' then Exit;      { test run: no need to close OBS }
   while ObsRunning() do begin
     if WizardSilent() then begin Log('OBS is running: silent install stopped'); Result := False; Exit; end;
-    if MsgBox('Please close OBS Studio first, so Nameplate can add its dock.' + #13#10#13#10 +
+    if MsgBox('Please close OBS Studio first, so Nameplate can be installed into it.' + #13#10#13#10 +
               'Close OBS, then click OK.  (Cancel stops the installation.)', mbInformation, MB_OKCANCEL) = IDCANCEL then begin
       Result := False; Exit;
     end;
@@ -193,11 +152,9 @@ end;
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if CurStep = ssPostInstall then begin
-    AddDock(FileUrl(ExpandConstant('{app}\web\dock.html')));
-    if WizardIsTaskSelected('addsource') then RunSourceTool('add');
-    SaveStringToFile(ExpandConstant('{app}\Browser source URL.txt'),
-      'Nameplate browser source (OBS: + > Browser, untick "Local file", size 1920 x 1080):' + #13#10 +
-      FileUrl(ExpandConstant('{app}\web\renderer.html')) + #13#10, False);
+    RemoveDock();                                   { the web build's Custom Browser Dock; the plugin brings its own }
+    if WizardIsTaskSelected('addsource') then RunSourceTool('install', ' -AddSource')
+    else RunSourceTool('install', '');
   end;
 end;
 
@@ -206,10 +163,9 @@ begin
   if CurPageID = wpFinished then
     WizardForm.FinishedLabel.Caption :=
       'Nameplate is installed.' + #13#10#13#10 +
-      '1. Start OBS. The Nameplate dock is added (Docks menu > Nameplate if you don''t see it).' + #13#10#13#10 +
-      '2. The Nameplate graphic was added on top of your scenes (if you kept that option ticked). To add it elsewhere: + > Browser, leave "Local file" unticked, size 1920 x 1080, URL:' + #13#10 +
-      FileUrl(ExpandConstant('{app}\web\renderer.html')) + #13#10#13#10 +
-      'This URL is also saved in "Browser source URL.txt" in the install folder.';
+      '1. Start OBS. The Nameplate dock opens on the right (Docks menu > Nameplate if you closed it).' + #13#10#13#10 +
+      '2. The Nameplate source is on top of your scenes (if you kept that option ticked). To add it elsewhere: Sources > + > Nameplate.' + #13#10#13#10 +
+      '3. Global hotkeys: OBS > Settings > Hotkeys > "Nameplate: Show slot with hotkey 1-9" and "Nameplate: Hide".';
 end;
 
 function InitializeUninstall(): Boolean;
@@ -218,7 +174,7 @@ begin
   if CmdParam('OBSCONFIG') <> '' then Exit;
   while ObsRunning() do begin
     if UninstallSilent() then begin Result := False; Exit; end;
-    if MsgBox('Please close OBS Studio first, so the Nameplate dock can be removed.' + #13#10#13#10 +
+    if MsgBox('Please close OBS Studio first, so Nameplate can be removed from it.' + #13#10#13#10 +
               'Close OBS, then click OK.', mbInformation, MB_OKCANCEL) = IDCANCEL then begin
       Result := False; Exit;
     end;
@@ -228,7 +184,7 @@ end;
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
   if CurUninstallStep = usUninstall then begin
-    RemoveDock();
-    RunSourceTool('remove');   { only the source that points to this installation }
+    RemoveDock();                 { a leftover web-build dock, if any }
+    RunSourceTool('remove', '');  { the plugin's Nameplate sources; the plugin files go with the uninstaller }
   end;
 end;

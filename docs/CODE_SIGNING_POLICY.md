@@ -2,7 +2,7 @@
 
 Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
 
-**Status:** applied for (2026). Releases up to and including the first signed one are listed on the [Releases page](https://github.com/paper14/obs-nameplate/releases); each release says whether its files are signed. Until then, check downloads against `SHA256SUMS.txt` on the Releases page.
+**Status:** applied for (2026). Releases up to and including the first signed one are listed on the [Releases page](https://github.com/nipaki-itsolutions/obs-nameplate/releases); each release says whether its files are signed. Until then, check downloads against `SHA256SUMS.txt` on the Releases page.
 
 ## What is signed
 
@@ -15,12 +15,14 @@ Both have the product name **Nameplate - Lower Thirds for OBS** and the release 
 
 ## How a release is built and signed
 
-1. All source code, build scripts and CI configuration are in this repository: https://github.com/paper14/obs-nameplate
+1. All source code, build scripts and CI configuration are in this repository: https://github.com/nipaki-itsolutions/obs-nameplate
 2. A release starts when a version tag (`v*`) is pushed. GitHub Actions ([`.github/workflows/release.yml`](../.github/workflows/release.yml)) builds the plugin from source (CMake, Visual Studio, OBS headers pinned in `plugin/buildspec.json`), then the installer (Inno Setup).
 3. The built files are sent to SignPath for signing, and the signing is **approved by hand** for every release by an approver (below).
 4. Only files built from this repository's own source code are signed. Nameplate contains no third-party binaries.
 
 ## Team and roles
+
+The project is maintained by the GitHub organization [NiPaKi IT Solutions](https://github.com/nipaki-itsolutions). When people join or leave the team, this table is updated.
 
 | Role | Who |
 |---|---|

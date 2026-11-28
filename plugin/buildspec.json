@@ -33,13 +33,13 @@
     },
     "platformConfig": {
         "macos": {
-            "bundleId": "io.github.paper14.obs-nameplate"
+            "bundleId": "io.github.nipaki-itsolutions.obs-nameplate"
         }
     },
     "name": "obs-nameplate",
     "displayName": "Nameplate - Lower Thirds for OBS",
     "version": "1.4.0",
     "author": "Nicko",
-    "website": "https://github.com/paper14/obs-nameplate",
+    "website": "https://github.com/nipaki-itsolutions/obs-nameplate",
     "email": ""
 }

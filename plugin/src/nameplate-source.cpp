@@ -133,8 +133,8 @@ void nameplate_register_source(void)
 	struct obs_source_info info = {};
 	info.id = "nameplate_source";
 	info.type = OBS_SOURCE_TYPE_INPUT;
-	info.output_flags = OBS_SOURCE_VIDEO | OBS_SOURCE_AUDIO | OBS_SOURCE_CUSTOM_DRAW | OBS_SOURCE_COMPOSITE |
-			    OBS_SOURCE_DO_NOT_DUPLICATE;
+	info.output_flags = OBS_SOURCE_VIDEO | OBS_SOURCE_CUSTOM_DRAW | OBS_SOURCE_COMPOSITE |
+			    OBS_SOURCE_DO_NOT_DUPLICATE; // composite = audio comes from audio_render (OBS rejects COMPOSITE + AUDIO)
 	info.icon_type = OBS_ICON_TYPE_TEXT;
 	info.get_name = np_get_name;
 	info.create = np_create;

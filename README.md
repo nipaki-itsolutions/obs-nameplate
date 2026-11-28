@@ -19,7 +19,8 @@ Free, open-source lower thirds for OBS Studio. Repo: `obs-nameplate`. A **contro
 3. If Windows shows **“Windows protected your PC”**: click **More info → Run anyway**. Nameplate is free and not code-signed yet. You can check the file against `SHA256SUMS.txt` on the Releases page (PowerShell: `Get-FileHash Nameplate-Setup-<version>.exe`).
 4. Start OBS. The **Nameplate dock** opens on the right. If you close it, bring it back with **Docks → Nameplate**.
 5. With the option **“Add the Nameplate source on top of every scene”** ticked (the default), the **Nameplate** source is added on top of every scene in your current scene collection, fitted to your canvas. Add it anywhere else with **Sources → + → Nameplate**. There's no URL to paste.
-6. **Global hotkeys** (they work even when the dock isn't focused): **OBS → Settings → Hotkeys** → *Nameplate: Show slot with hotkey 1–9* and *Nameplate: Hide*. "Hotkey 2" shows the slot whose own hotkey is Ctrl+2 or Alt+2 in the current group.
+6. **More room:** the window button at the top of the dock (next to the gear ⚙), or **Tools → Nameplate: open as window**, moves Nameplate into its own window. It snaps to screen edges (drag it to a side, or Win+←/→), uses the wide two-column layout, and remembers its size and place. Close it, or press the button again, to put it back in the dock.
+7. **Global hotkeys** (they work even when the dock isn't focused): **OBS → Settings → Hotkeys** → *Nameplate: Show slot with hotkey 1–9* and *Nameplate: Hide*. "Hotkey 2" shows the slot whose own hotkey is Ctrl+2 or Alt+2 in the current group.
 
 **Upgrading from 1.2 (the web build):** the installer removes the old *Nameplate* Custom Browser Dock. It turns the old *Nameplate* browser sources into the new Nameplate source in every scene collection, in the same place, with filters and volume kept. Your slots, groups and styles stay. Backups are made first: `user.ini.nameplate-backup` and `<collection>.json.nameplate-backup`.
 

@@ -34,7 +34,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: obs-nameplate-pdb
-          path: release/plugin/obs-nameplate/bin/64bit/*.pdb
+          path: release/plugin/obs-nameplate/*.pdb
 
       - name: Inno Setup
         shell: pwsh

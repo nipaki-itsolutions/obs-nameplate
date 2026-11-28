@@ -15,12 +15,12 @@ if (-not $version) { throw 'LT.VERSION not found in web/shared.js' }
 Write-Host "Nameplate $version"
 
 $plugin = 'release\plugin\obs-nameplate'
-if (-not (Test-Path "$plugin\bin\64bit\obs-nameplate.dll")) { throw "Built plugin not found in $plugin (see the comment at the top)" }
+if (-not (Test-Path "$plugin\obs-nameplate.dll")) { throw "Built plugin not found in $plugin (see the comment at the top; OBS 33+ layout: obs-nameplate.dll next to data\)" }
 # The web files always come from this checkout, so the installer matches web/ even with an older plugin build.
 Remove-Item -Recurse -Force "$plugin\data\web" -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force "$plugin\data\web" | Out-Null
 Copy-Item 'web\*' "$plugin\data\web" -Recurse
-Remove-Item -Force "$plugin\bin\64bit\*.pdb" -ErrorAction SilentlyContinue   # debug symbols stay in the CI artifact
+Remove-Item -Force "$plugin\*.pdb" -ErrorAction SilentlyContinue   # debug symbols stay in the CI artifact
 
 $iscc = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
 if (-not $iscc) { throw 'Inno Setup 6 not found (https://jrsoftware.org/isdl.php)' }

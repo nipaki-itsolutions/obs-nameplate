@@ -237,7 +237,9 @@ static void create_dock_browser(void)
 	browser->allowAllPopups(true); // the settings windows are pop-ups (window.open)
 	browser->setStartupScript(host_script());
 	dock_host->layout()->addWidget(browser);
-	obs_log(LOG_INFO, "dock ready: %s", url.c_str());
+	// For support with future OBS versions: which browser-panel API and OBS this runs on (built against OBS 31.1).
+	obs_log(LOG_INFO, "dock ready: %s (OBS %s, browser panel API %d)", url.c_str(), obs_get_version_string(),
+		obs_browser_qcef_version());
 }
 
 /* ---------- "Open as window" ---------- */

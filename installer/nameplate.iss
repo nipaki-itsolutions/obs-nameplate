@@ -45,6 +45,8 @@ Source: "..\samples\*"; DestDir: "{app}\samples"; Flags: ignoreversion
 Source: "obs-source.ps1"; DestDir: "{app}\tools"; Flags: ignoreversion
 
 [InstallDelete]
+; 1.3.x put the DLL in bin\64bit, which OBS 33+ flags as "Legacy" (OBS 34 may stop loading it): remove it
+Type: filesandordirs; Name: "{commonappdata}\obs-studio\plugins\obs-nameplate\bin"
 ; the web build's copy (1.2.x): the plugin carries its own web files now
 Type: filesandordirs; Name: "{app}\web"
 Type: files; Name: "{app}\Browser source URL.txt"

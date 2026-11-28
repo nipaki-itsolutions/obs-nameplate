@@ -79,6 +79,10 @@ Copy-Item -Recurse -Force release\plugin\obs-nameplate C:\ProgramData\obs-studio
 ```
 Start OBS. In **Help → Log Files → View Current Log**, look for `[obs-nameplate] loaded (version …)`.
 
+**Plugin folder layout (OBS 33 and newer):** `obs-nameplate\obs-nameplate.dll` sits directly next to `obs-nameplate\data\`. The older `obs-nameplate\bin\64bit\` layout (Nameplate 1.3.x) is marked **Legacy** by OBS 33 and may not load in OBS 34. The build and the installer use the new layout. If you copy by hand over a 1.3.x install, delete the old `bin` folder.
+
+**Future OBS versions:** the plugin is built against OBS 31.1 headers, so it runs on 31, 32, 33 and later, as long as OBS keeps its plugin API. When a new OBS comes out, look at the log line `dock ready: … (OBS x.y.z, browser panel API n)`, run the checks in `docs/OBS_TEST_CHECKLIST.md`, and if something broke, bump `obs-studio` in `plugin/buildspec.json`.
+
 ## 5. Building with GitHub instead (online)
 
 Push your changes to the `native-plugin` branch, or to any branch that touches `plugin/` or `web/`. GitHub Actions → **Native plugin** builds it. Open the run, download **obs-nameplate-plugin-windows**, unzip it, and copy the `obs-nameplate` folder into `C:\ProgramData\obs-studio\plugins\` (OBS closed).

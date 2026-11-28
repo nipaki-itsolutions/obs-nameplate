@@ -26,7 +26,7 @@ Free, open-source lower thirds for OBS Studio. Repo: `obs-nameplate`. A **contro
 
 Uninstall from Windows **Settings → Apps** (close OBS first). The plugin and its Nameplate sources are removed. Your slots and settings stay in OBS's browser storage, so a reinstall keeps them.
 
-**Manual install** (from `Nameplate-<version>.zip`): close OBS, then copy the `obs-nameplate` folder from the zip into `C:\ProgramData\obs-studio\plugins\`.
+**Manual install** (from `Nameplate-<version>.zip`): close OBS, then copy the `obs-nameplate` folder from the zip into `C:\ProgramData\obs-studio\plugins\`. From 1.4 the plugin uses the OBS 33+ folder layout (`obs-nameplate.dll` next to `data`), ready for OBS 34. If an older `obs-nameplate\bin` folder is there, delete it (the installer does this for you).
 
 Developers: see **[docs/DEVELOPER_GUIDE.md](docs/DEVELOPER_GUIDE.md)** (editing, testing, building the plugin and installer, also offline), then `CLAUDE.md` and `docs/`.
 

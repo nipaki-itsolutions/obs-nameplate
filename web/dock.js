@@ -1522,6 +1522,7 @@
 
       /* Modals */
       case 'open-general': openWin('general'); break;
+      case 'np-window': if (window.nameplateHost && nameplateHost.windowUrl) fetch(nameplateHost.windowUrl, { method: 'POST' }).catch(() => {}); break;
       case 'open-groups': openWin('groups'); break;
       case 'groups-close': closeWin('groups'); break;
       /* Event groups (all group actions live in the Event groups window) */
@@ -1806,7 +1807,16 @@
       return !!slot;
     }
   };
-  window.addEventListener('nameplate-host', () => render());   // the plugin announces itself after load
+  window.addEventListener('nameplate-host', () => { hostButtons(); render(); });   // the plugin announces itself after load
+  /* Plugin: "Open as a window" moves this page from the dock into its own window (snaps to screen edges, wide
+     two-column layout) and back. Without the plugin the button stays hidden. */
+  function hostButtons() {
+    const b = document.querySelector('[data-act="np-window"]'), h = window.nameplateHost;
+    if (!b) return;
+    b.hidden = !(h && h.windowUrl);
+    const t = h && h.inWindow ? 'Back to the dock' : 'Open as a window (snap it to a screen edge, more room)';
+    b.title = t; b.setAttribute('aria-label', t); b.classList.toggle('on', !!(h && h.inWindow));
+  }
 
   /* Keyboard reorder (Alt+Up/Down on a focused slot). Hotkeys stay with the slot. */
   function moveSlot(id, dir) {

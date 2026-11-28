@@ -17,6 +17,7 @@ the Free Software Foundation; either version 2 of the License, or
  *   POST /save?key=<key>&name=<suggested file name>   body: the package text (text/plain, UTF-8)
  *   → {"ok":true,"file":"name.nameplate"} | {"cancelled":true} | {"ok":false,"error":"..."}
  *   POST /modal?key=<key>&title=<window title>         → the settings window with that title becomes a modal
+ *   POST /window?key=<key>                              → page into its own window / back to the dock
  */
 
 #include <obs-module.h>
@@ -121,6 +122,11 @@ void handle_request(QTcpSocket *sock, const QByteArray &head, const QByteArray &
 		reply(sock, 403, {{"ok", false}, {"error", "forbidden"}});
 		return;
 	}
+	if (url.path() == "/window") { // header button: open as a window / back to the dock
+		nameplate_toggle_window();
+		reply(sock, 200, {{"ok", true}});
+		return;
+	}
 	if (url.path() == "/modal") { // a settings window just opened: make it a modal over OBS (modal.cpp)
 		nameplate_make_modal(query.queryItemValue("title", QUrl::FullyDecoded));
 		reply(sock, 200, {{"ok", true}});
@@ -204,6 +210,13 @@ std::string nameplate_modal_url(void)
 	if (!server)
 		return "";
 	return "http://127.0.0.1:" + std::to_string(server->serverPort()) + "/modal?key=" + key.toStdString();
+}
+
+std::string nameplate_window_url(void)
+{
+	if (!server)
+		return "";
+	return "http://127.0.0.1:" + std::to_string(server->serverPort()) + "/window?key=" + key.toStdString();
 }
 
 std::string nameplate_save_url(void)

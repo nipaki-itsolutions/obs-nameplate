@@ -68,10 +68,10 @@ BOOL CALLBACK find_window(HWND hwnd, LPARAM lp)
 	return TRUE;
 }
 
-HWND main_hwnd(void)
+HWND main_hwnd(void) // the window the modal belongs to: the Nameplate window if open, else OBS
 {
-	auto *main = static_cast<QWidget *>(obs_frontend_get_main_window());
-	return main ? reinterpret_cast<HWND>(main->winId()) : nullptr;
+	QWidget *owner = nameplate_owner_window();
+	return owner ? reinterpret_cast<HWND>(owner->winId()) : nullptr;
 }
 
 void release_obs(void)
@@ -101,7 +101,7 @@ void check_modals(void)
 
 void block_obs(void)
 {
-	auto *main = static_cast<QWidget *>(obs_frontend_get_main_window());
+	QWidget *main = nameplate_owner_window();
 	if (!main)
 		return;
 	if (!dim) {

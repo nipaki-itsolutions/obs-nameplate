@@ -195,6 +195,8 @@ body.popwin { display: flex; flex-direction: column; min-height: 100vh; }
 .grp-row .inp { flex: 1 1 180px; width: auto; }
 .nw { white-space: nowrap; }
 .top .icon, .row > .icon { flex-shrink: 0; }
+.icon[hidden] { display: none; }
+.icon.on { border-color: var(--accent, #4F8CFF); color: var(--text); }
 /* Small icon button (e.g. + Add slot in the SLOTS header), same height as .btn.sm */
 .icon.sm-icon { width: 26px; height: 26px; border-radius: 6px; }
 .icon.sm-icon svg { width: 15px; height: 15px; stroke-width: 2.4; }

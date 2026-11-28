@@ -22,7 +22,8 @@ with this program. If not, see <https://www.gnu.org/licenses/>
  *  - global hotkeys in OBS Settings → Hotkeys ("Show slot with hotkey 1–9", "Hide"), forwarded to the dock;
  *  - the Nameplate source in the + menu (nameplate-source.cpp);
  *  - a real Save window for Export (save-server.cpp);
- *  - settings windows as modals over OBS (modal.cpp).
+ *  - settings windows as modals over OBS (modal.cpp);
+ *  - "Open as window": the same page moved from the dock into a normal window (snaps to screen edges).
  * The dock talks to the renderer exactly like the web build (BroadcastChannel / localStorage), so the web
  * code stays the single source of truth.
  */
@@ -31,9 +32,11 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <obs-frontend-api.h>
 #include <util/platform.h>
 
+#include <QCloseEvent>
 #include <QDockWidget>
 #include <QLabel>
 #include <QMainWindow>
+#include <QPushButton>
 #include <QPointer>
 #include <QString>
 #include <QUrl>
@@ -198,6 +201,19 @@ static void create_dock_host(void)
 	dock_host = host;
 }
 
+static QPointer<QWidget> np_window;   // "Open as window": the top-level window holding the page, if open
+static QPointer<QWidget> placeholder; // shown in the dock while the page is in its own window
+
+/* Runs after each page load (and right away when the window mode changes): tells the web code what the
+   plugin offers. */
+static std::string host_script(void)
+{
+	return std::string("window.nameplateHost = { native: true, version: '") + PLUGIN_VERSION + "', saveUrl: '" +
+	       nameplate_save_url() + "', modalUrl: '" + nameplate_modal_url() + "', windowUrl: '" +
+	       nameplate_window_url() + "', inWindow: " + (np_window ? "true" : "false") +
+	       " }; window.dispatchEvent(new Event('nameplate-host'));";
+}
+
 static void create_dock_browser(void)
 {
 	if (!dock_host || dock_widget)
@@ -219,13 +235,130 @@ static void create_dock_browser(void)
 		return;
 	dock_widget = browser;
 	browser->allowAllPopups(true); // the settings windows are pop-ups (window.open)
-	// Runs after each page load; tells the web code that the native plugin is here.
-	std::string startup = std::string("window.nameplateHost = { native: true, version: '") + PLUGIN_VERSION +
-			      "', saveUrl: '" + nameplate_save_url() + "', modalUrl: '" + nameplate_modal_url() +
-			      "' }; window.dispatchEvent(new Event('nameplate-host'));";
-	browser->setStartupScript(startup);
+	browser->setStartupScript(host_script());
 	dock_host->layout()->addWidget(browser);
 	obs_log(LOG_INFO, "dock ready: %s", url.c_str());
+}
+
+/* ---------- "Open as window" ---------- */
+
+static QDockWidget *nameplate_dock(void)
+{
+	auto *main = static_cast<QMainWindow *>(obs_frontend_get_main_window());
+	return main ? main->findChild<QDockWidget *>(DOCK_ID) : nullptr;
+}
+
+static void announce_mode(void)
+{
+	if (QCefWidget *b = dock_browser()) {
+		b->setStartupScript(host_script());
+		b->executeJavaScript(host_script());
+	}
+}
+
+namespace {
+/* A normal top-level window (real Windows frame: Aero Snap, Win+Arrow, maximise). Closing it puts the page
+   back into the dock. */
+class NameplateWindow : public QWidget {
+public:
+	NameplateWindow() : QWidget(nullptr, Qt::Window) {}
+
+protected:
+	void closeEvent(QCloseEvent *event) override
+	{
+		nameplate_back_to_dock();
+		QWidget::closeEvent(event);
+	}
+};
+} // namespace
+
+QWidget *nameplate_owner_window(void)
+{
+	if (np_window && np_window->isVisible())
+		return np_window;
+	return static_cast<QWidget *>(obs_frontend_get_main_window());
+}
+
+void nameplate_open_window(void)
+{
+	QWidget *browser = dock_widget;
+	if (!browser || !dock_host)
+		return;
+	if (np_window) {
+		np_window->showNormal();
+		np_window->raise();
+		np_window->activateWindow();
+		return;
+	}
+	auto *win = new NameplateWindow();
+	win->setWindowTitle(QString::fromUtf8(obs_module_text("WindowTitle")));
+	win->setAttribute(Qt::WA_DeleteOnClose);
+	win->setMinimumSize(320, 360);
+	auto *layout = new QVBoxLayout(win);
+	layout->setContentsMargins(0, 0, 0, 0);
+	QByteArray geometry = QByteArray::fromBase64(QByteArray::fromStdString(nameplate_get_setting("window_geometry")));
+	if (geometry.isEmpty() || !win->restoreGeometry(geometry)) {
+		win->resize(1100, 760); // wide enough for the two-column layout (820 px +)
+		if (QWidget *main = static_cast<QWidget *>(obs_frontend_get_main_window()))
+			win->move(main->geometry().center() - win->rect().center());
+	}
+	// move the page (not a copy: one page owns the saved data) from the dock into the window
+	dock_host->layout()->removeWidget(browser);
+	layout->addWidget(browser);
+	browser->show();
+	if (!placeholder) {
+		auto *ph = new QWidget(dock_host);
+		auto *pl = new QVBoxLayout(ph);
+		auto *label = new QLabel(QString::fromUtf8(obs_module_text("Window.InDock")), ph);
+		label->setWordWrap(true);
+		auto *back = new QPushButton(QString::fromUtf8(obs_module_text("Window.Back")), ph);
+		QObject::connect(back, &QPushButton::clicked, []() { nameplate_back_to_dock(); });
+		pl->addWidget(label);
+		pl->addWidget(back);
+		pl->addStretch(1);
+		dock_host->layout()->addWidget(ph);
+		placeholder = ph;
+	}
+	placeholder->show();
+	np_window = win;
+	win->show();
+	if (QDockWidget *dock = nameplate_dock())
+		dock->hide(); // the window replaces it; Docks → Nameplate shows the "Back to dock" button
+	nameplate_set_setting("in_window", "1");
+	announce_mode();
+}
+
+void nameplate_back_to_dock(void)
+{
+	QWidget *win = np_window;
+	QWidget *browser = dock_widget;
+	if (!win)
+		return;
+	np_window = nullptr; // first, so the close below doesn't come back here
+	nameplate_set_setting("window_geometry", win->saveGeometry().toBase64().toStdString());
+	nameplate_set_setting("in_window", "");
+	if (browser && dock_host) {
+		win->layout()->removeWidget(browser);
+		if (placeholder)
+			placeholder->hide();
+		dock_host->layout()->addWidget(browser);
+		browser->show();
+	}
+	if (win->isVisible())
+		win->close();
+	if (QDockWidget *dock = nameplate_dock()) {
+		dock->show();
+		dock->raise();
+	}
+	announce_mode();
+}
+
+void nameplate_toggle_window(void)
+{
+	if (np_window)
+		nameplate_back_to_dock();
+	else
+		nameplate_open_window();
 }
 
 /* First run: put the dock on the right of the OBS window so people find it. Later runs keep the user's layout. */
@@ -252,8 +385,14 @@ static void on_frontend_event(enum obs_frontend_event event, void *)
 		nameplate_start_save_server();
 		create_dock_browser();
 		show_dock_first_time();
+		if (!nameplate_get_setting("in_window").empty())
+			nameplate_open_window(); // it was in its own window when OBS closed
 	} else if (event == OBS_FRONTEND_EVENT_EXIT) {
 		save_hotkeys();
+		if (np_window) { // keep "in a window" for next time, but hand the page back to the dock for shutdown
+			nameplate_back_to_dock();
+			nameplate_set_setting("in_window", "1");
+		}
 		if (QCefWidget *b = dock_browser())
 			b->closeBrowser();
 		nameplate_release_modals();
@@ -276,6 +415,7 @@ bool obs_module_load(void)
 	nameplate_register_source();
 	register_hotkeys();
 	create_dock_host();
+	obs_frontend_add_tools_menu_item(obs_module_text("Menu.Window"), [](void *) { nameplate_toggle_window(); }, nullptr);
 	obs_frontend_add_event_callback(on_frontend_event, nullptr);
 	obs_frontend_add_save_callback(on_frontend_save, nullptr);
 	obs_log(LOG_INFO, "loaded (version %s)", PLUGIN_VERSION);

@@ -36,6 +36,8 @@ std::string nameplate_window_url(void);
    OBS without a title bar, dim and block OBS until it closes. */
 void nameplate_make_modal(const QString &title);
 void nameplate_release_modals(void);
+void nameplate_install_modal_hook(void); // keeps new pop-ups invisible until they are modals (no flash)
+void nameplate_remove_modal_hook(void);
 
 /* "Open as window" (plugin-main.cpp): move the page between the dock and its own top-level window. */
 void nameplate_open_window(void);

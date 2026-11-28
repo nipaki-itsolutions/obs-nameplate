@@ -383,6 +383,7 @@ static void on_frontend_event(enum obs_frontend_event event, void *)
 {
 	if (event == OBS_FRONTEND_EVENT_FINISHED_LOADING) {
 		nameplate_start_save_server();
+		nameplate_install_modal_hook();
 		create_dock_browser();
 		show_dock_first_time();
 		if (!nameplate_get_setting("in_window").empty())
@@ -395,6 +396,7 @@ static void on_frontend_event(enum obs_frontend_event event, void *)
 		}
 		if (QCefWidget *b = dock_browser())
 			b->closeBrowser();
+		nameplate_remove_modal_hook();
 		nameplate_release_modals();
 		nameplate_stop_save_server();
 	}

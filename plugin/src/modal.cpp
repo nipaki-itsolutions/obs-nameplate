@@ -15,6 +15,11 @@ the Free Software Foundation; either version 2 of the License, or
  *   - no Windows title bar (the page has its own header with Done), centred over the OBS window;
  *   - OBS is dimmed and does not take clicks until every Nameplate settings window is closed.
  * A timer notices when the windows are gone and gives OBS back. Other platforms: nothing changes.
+ *
+ * No flash of the normal window first: a WinEvent hook (in-context, so it runs while the window is being
+ * created) makes every new browser pop-up of this process invisible. A timer on the UI thread then looks at
+ * its title: "Nameplate – …" windows are turned into the modal and then shown; any other pop-up (other
+ * plugins' docks) is shown again as soon as its title is known (at most 1.5 s).
  */
 
 #include <obs-module.h>
@@ -28,6 +33,7 @@ the Free Software Foundation; either version 2 of the License, or
 
 #include <algorithm>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <vector>
 
@@ -48,6 +54,7 @@ QTimer *watch = nullptr;           // no parent on purpose: it must outlive any 
 struct find_ctx {
 	std::wstring title;
 	HWND found;
+	bool already; // a window with this title is already a modal (the hook got there first)
 };
 
 BOOL CALLBACK find_window(HWND hwnd, LPARAM lp)
@@ -60,8 +67,10 @@ BOOL CALLBACK find_window(HWND hwnd, LPARAM lp)
 	wchar_t text[512];
 	if (GetWindowTextW(hwnd, text, 512) > 0 && ctx->title == text) {
 		for (HWND m : modals)
-			if (m == hwnd)
+			if (m == hwnd) {
+				ctx->already = true;
 				return TRUE; // already ours: keep looking (a second window can share a title)
+			}
 		ctx->found = hwnd;
 		return FALSE;
 	}
@@ -187,7 +196,117 @@ void make_modal(HWND hwnd)
 	SetForegroundWindow(hwnd);
 }
 
+/* ---------- hide new pop-ups until we know what they are ---------- */
+
+const wchar_t *TITLE_PREFIX = L"Nameplate \u2013 "; // "Nameplate – " (all settings window titles, see dock.js WIN)
+std::mutex pending_mutex;
+std::vector<std::pair<HWND, ULONGLONG>> pending; // new pop-ups kept invisible, with the time they were created
+HWINEVENTHOOK create_hook = nullptr;
+QTimer *sweeper = nullptr;
+
+void set_invisible(HWND hwnd, bool invisible)
+{
+	LONG_PTR ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+	if (invisible) {
+		SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex | WS_EX_LAYERED);
+		SetLayeredWindowAttributes(hwnd, 0, 0, LWA_ALPHA);
+	} else if (ex & WS_EX_LAYERED) {
+		SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex & ~WS_EX_LAYERED); // back to a normal window (no alpha at all)
+		RedrawWindow(hwnd, nullptr, nullptr, RDW_INVALIDATE | RDW_ALLCHILDREN | RDW_FRAME | RDW_UPDATENOW);
+	}
+}
+
+/* Runs on the thread that creates the window (in-context hook), before it is shown. Keep it short. */
+void CALLBACK on_window_created(HWINEVENTHOOK, DWORD, HWND hwnd, LONG idObject, LONG idChild, DWORD, DWORD)
+{
+	if (!hwnd || idObject != OBJID_WINDOW || idChild != CHILDID_SELF)
+		return;
+	if (GetWindowLongPtrW(hwnd, GWL_STYLE) & WS_CHILD)
+		return;
+	wchar_t cls[64];
+	if (!GetClassNameW(hwnd, cls, 64) || wcscmp(cls, L"CefBrowserWindow") != 0)
+		return; // only browser pop-ups
+	set_invisible(hwnd, true);
+	std::lock_guard<std::mutex> lock(pending_mutex);
+	pending.emplace_back(hwnd, GetTickCount64());
+}
+
+void sweep_pending(void)
+{
+	std::vector<std::pair<HWND, ULONGLONG>> list;
+	{
+		std::lock_guard<std::mutex> lock(pending_mutex);
+		list.swap(pending);
+	}
+	std::vector<std::pair<HWND, ULONGLONG>> keep;
+	const ULONGLONG now = GetTickCount64();
+	const size_t prefix = wcslen(TITLE_PREFIX);
+	for (auto &item : list) {
+		HWND hwnd = item.first;
+		if (!IsWindow(hwnd))
+			continue;
+		wchar_t text[512];
+		int n = GetWindowTextW(hwnd, text, 512);
+		bool ours = n >= (int)prefix && wcsncmp(text, TITLE_PREFIX, prefix) == 0;
+		bool other = n > 0 && !ours && wcscmp(text, L"about:blank") != 0;
+		if (ours) {
+			bool known = false;
+			for (HWND m : modals)
+				known = known || m == hwnd;
+			if (!known)
+				make_modal(hwnd); // styled, centred and sized while still invisible
+			set_invisible(hwnd, false);
+		} else if (other || now - item.second > 1500) {
+			set_invisible(hwnd, false); // someone else's pop-up: show it as it was
+		} else {
+			keep.push_back(item);
+		}
+	}
+	if (!keep.empty()) {
+		std::lock_guard<std::mutex> lock(pending_mutex);
+		pending.insert(pending.end(), keep.begin(), keep.end());
+	}
+}
+
 } // namespace
+
+void nameplate_install_modal_hook(void)
+{
+	if (create_hook)
+		return;
+	HMODULE self = nullptr;
+	GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+			   reinterpret_cast<LPCWSTR>(&on_window_created), &self);
+	create_hook = SetWinEventHook(EVENT_OBJECT_CREATE, EVENT_OBJECT_CREATE, self, on_window_created,
+				      GetCurrentProcessId(), 0, WINEVENT_INCONTEXT);
+	if (!create_hook) {
+		obs_log(LOG_WARNING, "modal: window hook not available; settings windows may flash before they turn modal");
+		return;
+	}
+	sweeper = new QTimer(); // no parent: lives as long as the hook
+	sweeper->setInterval(15);
+	QObject::connect(sweeper, &QTimer::timeout, sweep_pending);
+	sweeper->start();
+}
+
+void nameplate_remove_modal_hook(void)
+{
+	if (create_hook) {
+		UnhookWinEvent(create_hook);
+		create_hook = nullptr;
+	}
+	if (sweeper) {
+		sweeper->stop();
+		delete sweeper;
+		sweeper = nullptr;
+	}
+	sweep_pending(); // never leave a window invisible
+	std::lock_guard<std::mutex> lock(pending_mutex);
+	for (auto &item : pending)
+		if (IsWindow(item.first))
+			set_invisible(item.first, false);
+	pending.clear();
+}
 
 void nameplate_make_modal(const QString &title)
 {
@@ -198,12 +317,12 @@ void nameplate_make_modal(const QString &title)
 	auto *timer = new QTimer();
 	timer->setInterval(100);
 	QObject::connect(timer, &QTimer::timeout, timer, [timer, tries, title]() {
-		find_ctx ctx{title.toStdWString(), nullptr};
+		find_ctx ctx{title.toStdWString(), nullptr, false};
 		EnumWindows(find_window, reinterpret_cast<LPARAM>(&ctx));
-		if (ctx.found)
+		if (ctx.found && !ctx.already)
 			make_modal(ctx.found);
-		if (ctx.found || ++*tries >= 30) {
-			if (!ctx.found)
+		if (ctx.found || ctx.already || ++*tries >= 30) {
+			if (!ctx.found && !ctx.already)
 				obs_log(LOG_INFO, "modal: window not found: %s", title.toUtf8().constData());
 			timer->stop();
 			timer->deleteLater();
@@ -222,5 +341,7 @@ void nameplate_release_modals(void)
 
 void nameplate_make_modal(const QString &) {}
 void nameplate_release_modals(void) {}
+void nameplate_install_modal_hook(void) {}
+void nameplate_remove_modal_hook(void) {}
 
 #endif

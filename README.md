@@ -1,10 +1,10 @@
 # Nameplate - Lower Thirds for OBS — v1.4.0
 
-Free, open-source lower thirds for OBS Studio. Repo: `obs-nameplate`. A **control dock** inside OBS sends what to show to the **Nameplate source**. Since 1.3 it is a native OBS plugin: the dock and the source are built in, with real OBS hotkeys and a real Save window for Export.
-
 ## Support Nameplate
 
 Nameplate is free and stays free. If it helps your streams, you can buy the developer a coffee on **[Ko-fi ❤](https://ko-fi.com/nipaki)** (also in OBS: **Settings ⚙ → General → About → Support Nameplate ❤**). Thank you!
+
+Free, open-source lower thirds for OBS Studio. Repo: `obs-nameplate`. A **control dock** inside OBS sends what to show to the **Nameplate source**. Since 1.3 it is a native OBS plugin: the dock and the source are built in, with real OBS hotkeys and a real Save window for Export.
 
 ## Files
 

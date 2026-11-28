@@ -89,18 +89,24 @@ HWND main_hwnd(void) // the window the modal belongs to: the Nameplate window if
 	return owner ? reinterpret_cast<HWND>(owner->winId()) : nullptr;
 }
 
-void release_obs(void)
+/* Give OBS back. When the page tells us BEFORE it closes the window (/release), OBS is enabled while the modal
+   still exists, so Windows hands focus straight back to OBS — no flash. The timer path (window already gone,
+   focus went to another app) has to pull OBS to the front itself. */
+void release_obs(bool bring_to_front)
 {
 	for (HWND h : disabled)
 		if (IsWindow(h))
 			EnableWindow(h, TRUE);
 	disabled.clear();
-	if (dim)
+	if (dim) {
+		dim->hide(); // at once, not at the next event loop turn
 		dim->deleteLater();
+	}
 	if (watch)
 		watch->stop();
-	if (HWND m = main_hwnd())
-		SetForegroundWindow(m);
+	if (bring_to_front)
+		if (HWND m = main_hwnd())
+			SetForegroundWindow(m);
 }
 
 void check_modals(void)
@@ -111,7 +117,7 @@ void check_modals(void)
 			open.push_back(h);
 	modals.swap(open);
 	if (modals.empty())
-		release_obs();
+		release_obs(true);
 }
 
 void block_obs(void)
@@ -370,13 +376,28 @@ void nameplate_make_modal(const QString &title)
 void nameplate_release_modals(void)
 {
 	modals.clear();
-	release_obs();
+	release_obs(false);
+}
+
+void nameplate_modal_closing(const QString &title)
+{
+	const std::wstring wanted = title.toStdWString();
+	for (auto it = modals.begin(); it != modals.end(); ++it) {
+		wchar_t text[512];
+		if (GetWindowTextW(*it, text, 512) > 0 && wanted == text) {
+			modals.erase(it);
+			break;
+		}
+	}
+	if (modals.empty())
+		release_obs(false); // the window is still open: Windows gives focus back to OBS when it closes
 }
 
 #else
 
 void nameplate_make_modal(const QString &) {}
 void nameplate_release_modals(void) {}
+void nameplate_modal_closing(const QString &) {}
 void nameplate_install_modal_hook(void) {}
 void nameplate_remove_modal_hook(void) {}
 

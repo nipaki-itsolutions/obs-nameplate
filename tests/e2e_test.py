@@ -1073,6 +1073,13 @@ async def main():
         await od.evaluate("window.nameplateHost.inWindow = true; window.dispatchEvent(new Event('nameplate-host'))")
         check('In a window the button offers "Back to the dock"', 'Back to the dock' in (await od.get_attribute('[data-act="np-window"]', 'title') or ''))
         check('With the plugin: a settings window asks to be a modal (by its title)', len(modal_asks) == 1 and 'key=k' in modal_asks[0] and urllib.parse.quote(title, safe='') in modal_asks[0], str(modal_asks)[:120])
+        await og.click('[data-act="general-close"]')
+        await od.wait_for_timeout(300)
+        check('Done tells the plugin before the modal closes (/release)', len(modal_asks) == 2 and '/release?key=k' in modal_asks[1] and urllib.parse.quote(title, safe='') in modal_asks[1], str(modal_asks)[:160])
+        async with od.expect_popup() as pi:
+            await od.click('[data-act="open-general"]')
+        og = await pi.value
+        await og.wait_for_selector('[data-act="gtab"]')
         await obs_ctx.close()
         check('No JavaScript errors', not errors, '; '.join(errors))
         await browser.close()

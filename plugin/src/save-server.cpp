@@ -18,6 +18,7 @@ the Free Software Foundation; either version 2 of the License, or
  *   → {"ok":true,"file":"name.nameplate"} | {"cancelled":true} | {"ok":false,"error":"..."}
  *   POST /modal?key=<key>&title=<window title>         → the settings window with that title becomes a modal
  *   POST /window?key=<key>                              → page into its own window / back to the dock
+ *   POST /release?key=<key>&title=<window title>       → that modal is about to close: OBS is given back first
  */
 
 #include <obs-module.h>
@@ -124,6 +125,11 @@ void handle_request(QTcpSocket *sock, const QByteArray &head, const QByteArray &
 	}
 	if (url.path() == "/window") { // header button: open as a window / back to the dock
 		nameplate_toggle_window();
+		reply(sock, 200, {{"ok", true}});
+		return;
+	}
+	if (url.path() == "/release") { // the page is about to close a modal: give OBS back first (no flash)
+		nameplate_modal_closing(query.queryItemValue("title", QUrl::FullyDecoded));
 		reply(sock, 200, {{"ok", true}});
 		return;
 	}

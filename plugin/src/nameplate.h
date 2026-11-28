@@ -36,6 +36,7 @@ std::string nameplate_window_url(void);
    OBS without a title bar, dim and block OBS until it closes. */
 void nameplate_make_modal(const QString &title);
 void nameplate_release_modals(void);
+void nameplate_modal_closing(const QString &title); // the page is about to close this modal
 void nameplate_install_modal_hook(void); // keeps new pop-ups invisible until they are modals (no flash)
 void nameplate_remove_modal_hook(void);
 

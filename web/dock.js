@@ -843,8 +843,19 @@
       f.contentWindow.close.call(w);
     } catch (e) { /* ignore */ }
   }
+  /* Plugin: before a modal closes, tell the plugin and wait for it (it answers at once). It gives OBS back while the
+     window still exists, so Windows returns focus to OBS instead of flashing another app. */
+  function releaseModal(w) {
+    const url = window.nameplateHost && window.nameplateHost.modalUrl;
+    if (!url) return;
+    try {
+      const x = new XMLHttpRequest();
+      x.open('POST', url.replace('/modal?', '/release?') + '&title=' + encodeURIComponent(w.document.title), false);   // synchronous on purpose
+      x.send();
+    } catch (e) { /* plugin gone: its timer gives OBS back */ }
+  }
   function closeWin(k) {
-    if (winDoc(k)) { closeWindow(wins[k]); wins[k] = null; }
+    if (winDoc(k)) { releaseModal(wins[k]); closeWindow(wins[k]); wins[k] = null; }
     if (ui.modal && ui.modal.type === k) { ui.modal = null; renderModal(); }
     const b = WIN[k].back(); if (b) b.focus();
   }

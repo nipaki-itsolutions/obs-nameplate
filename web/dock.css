@@ -10,6 +10,15 @@ html, body { margin: 0; height: 100%; background: var(--dock); color: var(--text
 button, input, select, textarea { font-family: inherit; font-size: 13px; color: var(--text); }
 button { cursor: pointer; }
 button:disabled { opacity: .45; cursor: default; }
+/* Scroll bars in Nameplate's colours (dock and settings windows) — owner, 2026-11-28.
+   Only ::-webkit-scrollbar rules: setting scrollbar-color/-width would make Chromium ignore them. */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: var(--dock); }
+::-webkit-scrollbar-thumb { background: #4A5160; border-radius: 5px; border: 2px solid var(--dock); }
+::-webkit-scrollbar-thumb:hover { background: #65707F; }
+::-webkit-scrollbar-thumb:active { background: var(--accent); }
+::-webkit-scrollbar-corner { background: var(--dock); }
+::-webkit-scrollbar-button { display: none; height: 0; width: 0; }
 :focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 #app { display: flex; flex-direction: column; height: 100%; min-height: 0; }
 .row { display: flex; align-items: center; }
@@ -184,9 +193,6 @@ body.popwin { height: auto; min-height: 100%; overflow: auto; }
 .gbody > .sec:last-child { border-bottom: 1px solid var(--border); }
 /* Window layout: tabs first and pinned at the top; the Done bar always at the bottom, even when the content is short. */
 body.popwin { display: flex; flex-direction: column; min-height: 100vh; box-sizing: border-box; }
-/* Settings windows: no page scroll bar (the mouse wheel, touchpad and keys still scroll) — owner, 2026-11-28 */
-html:has(> body.popwin), body.popwin { scrollbar-width: none; }
-html:has(> body.popwin)::-webkit-scrollbar, body.popwin::-webkit-scrollbar { display: none; width: 0; height: 0; }
 /* As a modal over OBS (plugin): the window has rounded corners (12 px, cut by the plugin), so draw a matching border */
 html.np-modal body.popwin { border: 1px solid var(--border2); border-radius: 12px; }
 .popmain { flex: 1 0 auto; width: 100%; box-sizing: border-box; }

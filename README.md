@@ -2,6 +2,10 @@
 
 Free, open-source lower thirds for OBS Studio. Repo: `obs-nameplate`. A **control dock** inside OBS sends what to show to the **Nameplate source**. Since 1.3 it is a native OBS plugin: the dock and the source are built in, with real OBS hotkeys and a real Save window for Export.
 
+## Support Nameplate
+
+Nameplate is free and stays free. If it helps your streams, you can buy the developer a coffee on **[Ko-fi ❤](https://ko-fi.com/nipaki)** (also in OBS: **Settings ⚙ → General → About → Support Nameplate ❤**). Thank you!
+
 ## Files
 
 | Path | What it is |
@@ -107,10 +111,6 @@ The WebSocket is also needed for **scene triggers**.
 Releases are **not code-signed yet**. Free signing through SignPath Foundation was applied for and declined for now (the project is still new); we plan to apply again. Until then, follow **Windows warnings** above.
 
 How releases are built and approved, what will be signed, how releases are built and approved, the team and roles, and the privacy policy: **[docs/CODE_SIGNING_POLICY.md](docs/CODE_SIGNING_POLICY.md)**.
-
-## Support Nameplate
-
-Nameplate is free and stays free. If it helps your streams, you can buy the developer a coffee on **[Ko-fi](https://ko-fi.com/nipaki)** (also in OBS: **Settings ⚙ → General → About → Support Nameplate ❤**). Thank you!
 
 ## License
 GPL-2.0-or-later.

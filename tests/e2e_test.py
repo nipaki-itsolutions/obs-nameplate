@@ -229,7 +229,9 @@ async def main():
         await prog.wait_for_timeout(300)
         check('Template change reaches Program', 'tpl-glass' in (await prog.get_attribute('#lt', 'class') or ''))
         # Uploaded fonts can be removed (slots using them go back to the standard font)
-        await sw.set_input_files('#file-font', str(pathlib.Path(r'C:\Windows\Fonts\georgia.ttf')) if os.path.exists(r'C:\Windows\Fonts\georgia.ttf') else str(OUT / 'dot.png'))
+        fonts_dir = pathlib.Path('/usr/share/fonts')   # Linux CI; Windows has Georgia
+        font_file = next(p for p in [pathlib.Path(r'C:\Windows\Fonts\georgia.ttf')] + (sorted(fonts_dir.rglob('*.ttf')) if fonts_dir.exists() else []) if p.exists())
+        await sw.set_input_files('#file-font', str(font_file))
         await sw.wait_for_selector('[data-act="font-del"]')
         fam = await sw.get_attribute('[data-act="font-del"]', 'data-v')
         check('Uploaded font is used for names', await sw.input_value('[data-style-sel="nameFont"]') == fam, fam)

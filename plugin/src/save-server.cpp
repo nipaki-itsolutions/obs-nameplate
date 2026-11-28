@@ -19,12 +19,15 @@ the Free Software Foundation; either version 2 of the License, or
  *   POST /modal?key=<key>&title=<window title>         → the settings window with that title becomes a modal
  *   POST /window?key=<key>                              → page into its own window / back to the dock
  *   POST /release?key=<key>&title=<window title>       → that modal is about to close: OBS is given back first
+ *   POST /open?key=<key>&url=<https link>              → opens the link in the default browser (Support link);
+ *                                                        only https://ko-fi.com/ and https://github.com/ links
  */
 
 #include <obs-module.h>
 #include <obs-frontend-api.h>
 
 #include <QByteArray>
+#include <QDesktopServices>
 #include <QDir>
 #include <QFile>
 #include <QFileDialog>
@@ -128,6 +131,15 @@ void handle_request(QTcpSocket *sock, const QByteArray &head, const QByteArray &
 		reply(sock, 200, {{"ok", true}});
 		return;
 	}
+	if (url.path() == "/open") { // Settings → About → Support link: open in the default browser
+		QUrl link(query.queryItemValue("url", QUrl::FullyDecoded), QUrl::StrictMode);
+		bool allowed = link.isValid() && link.scheme() == "https" && link.port() == -1 && link.userInfo().isEmpty() &&
+			       (link.host() == "ko-fi.com" || link.host() == "github.com");
+		if (allowed)
+			QDesktopServices::openUrl(link);
+		reply(sock, allowed ? 200 : 403, {{"ok", allowed}});
+		return;
+	}
 	if (url.path() == "/release") { // the page is about to close a modal: give OBS back first (no flash)
 		nameplate_modal_closing(query.queryItemValue("title", QUrl::FullyDecoded));
 		reply(sock, 200, {{"ok", true}});
@@ -223,6 +235,13 @@ std::string nameplate_window_url(void)
 	if (!server)
 		return "";
 	return "http://127.0.0.1:" + std::to_string(server->serverPort()) + "/window?key=" + key.toStdString();
+}
+
+std::string nameplate_open_url(void)
+{
+	if (!server)
+		return "";
+	return "http://127.0.0.1:" + std::to_string(server->serverPort()) + "/open?key=" + key.toStdString();
 }
 
 std::string nameplate_save_url(void)

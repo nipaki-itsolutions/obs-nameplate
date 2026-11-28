@@ -31,6 +31,7 @@ void nameplate_stop_save_server(void);
 std::string nameplate_save_url(void);
 std::string nameplate_modal_url(void);
 std::string nameplate_window_url(void);
+std::string nameplate_open_url(void);
 
 /* Settings windows as modals over OBS (modal.cpp, Windows): find the window with this title, centre it over
    OBS without a title bar, dim and block OBS until it closes. */

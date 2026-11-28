@@ -525,6 +525,7 @@
       '<p class="small">Status: <b>' + esc(STATUS_TEXT[ui.wsStatus] || ui.wsStatus) + '</b></p>' +
       '<button class="btn primary" data-act="s-save">Save &amp; connect</button></div>' +
       '<div class="sec"><span class="label">ABOUT</span><p class="note">Nameplate - Lower Thirds for OBS v' + LT.VERSION + ' · free and open source (GPL-2.0). ' + (window.nameplateHost && window.nameplateHost.native ? 'Plugin ' + esc(window.nameplateHost.version || '') + ' is active: set global hotkeys in OBS → Settings → Hotkeys (Nameplate).' : 'Hotkeys work while the dock has focus; global OBS hotkeys come with the native plugin.') + '</p>' +
+      (LT.DONATE_URL ? '<p class="note">Nameplate is free. If it helps your streams, you can support it: <a href="' + esc(LT.DONATE_URL) + '" target="_blank" rel="noopener" data-act="donate">Support Nameplate ❤ (Ko-fi)</a></p>' : '') +
       '<button class="btn danger" data-act="reset-everything">Reset everything to defaults</button></div>';
   }
   /* Themes: saved looks (Nameplate style settings only) that can be applied to slots. */
@@ -1546,6 +1547,12 @@
 
       /* Modals */
       case 'open-general': openWin('general'); break;
+      case 'donate': /* the plugin opens it in the default browser; elsewhere the link opens normally */
+        if (window.nameplateHost && nameplateHost.openUrl) {
+          e.preventDefault();
+          fetch(nameplateHost.openUrl + '&url=' + encodeURIComponent(LT.DONATE_URL), { method: 'POST' }).catch(() => {});
+        }
+        break;
       case 'np-window': if (window.nameplateHost && nameplateHost.windowUrl) fetch(nameplateHost.windowUrl, { method: 'POST' }).catch(() => {}); break;
       case 'open-groups': openWin('groups'); break;
       case 'groups-close': closeWin('groups'); break;

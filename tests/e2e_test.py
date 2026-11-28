@@ -1073,6 +1073,21 @@ async def main():
         await od.evaluate("window.nameplateHost.inWindow = true; window.dispatchEvent(new Event('nameplate-host'))")
         check('In a window the button offers "Back to the dock"', 'Back to the dock' in (await od.get_attribute('[data-act="np-window"]', 'title') or ''))
         check('With the plugin: a settings window asks to be a modal (by its title)', len(modal_asks) == 1 and 'key=k' in modal_asks[0] and urllib.parse.quote(title, safe='') in modal_asks[0], str(modal_asks)[:120])
+        # Settings → About → Support link: the plugin opens it in the default browser (no pop-up inside OBS)
+        open_asks = []
+        async def fake_open(route):
+            open_asks.append(route.request.url)
+            await route.fulfill(status=200, headers={'Access-Control-Allow-Origin': '*'}, content_type='application/json', body='{"ok":true}')
+        await obs_ctx.route('http://127.0.0.1:47996/**', fake_open)
+        await od.evaluate("window.nameplateHost.openUrl = 'http://127.0.0.1:47996/open?key=k'")
+        await og.click('[data-act="gtab"][data-v="general"]')
+        donate = await og.get_attribute('[data-act="donate"]', 'href')
+        check('Settings → About has the Support (Ko-fi) link', (donate or '').startswith('https://ko-fi.com/'), str(donate))
+        pages_before = len(obs_ctx.pages)
+        await og.click('[data-act="donate"]')
+        await od.wait_for_timeout(300)
+        check('With the plugin: Support asks the plugin to open the link (no window in OBS)',
+              len(open_asks) == 1 and 'key=k' in open_asks[0] and urllib.parse.quote(donate or '', safe='') in open_asks[0] and len(obs_ctx.pages) == pages_before, str(open_asks))
         await og.click('[data-act="general-close"]')
         await od.wait_for_timeout(300)
         check('Done tells the plugin before the modal closes (/release)', len(modal_asks) == 2 and '/release?key=k' in modal_asks[1] and urllib.parse.quote(title, safe='') in modal_asks[1], str(modal_asks)[:160])

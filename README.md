@@ -108,5 +108,9 @@ Releases are **not code-signed yet**. Free signing through SignPath Foundation w
 
 How releases are built and approved, what will be signed, how releases are built and approved, the team and roles, and the privacy policy: **[docs/CODE_SIGNING_POLICY.md](docs/CODE_SIGNING_POLICY.md)**.
 
+## Support Nameplate
+
+Nameplate is free and stays free. If it helps your streams, you can buy the developer a coffee on **[Ko-fi](https://ko-fi.com/nipaki)** (also in OBS: **Settings ⚙ → General → About → Support Nameplate ❤**). Thank you!
+
 ## License
 GPL-2.0-or-later.

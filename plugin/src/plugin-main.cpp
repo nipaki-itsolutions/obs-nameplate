@@ -210,7 +210,7 @@ static std::string host_script(void)
 {
 	return std::string("window.nameplateHost = { native: true, version: '") + PLUGIN_VERSION + "', saveUrl: '" +
 	       nameplate_save_url() + "', modalUrl: '" + nameplate_modal_url() + "', windowUrl: '" +
-	       nameplate_window_url() + "', inWindow: " + (np_window ? "true" : "false") +
+	       nameplate_window_url() + "', openUrl: '" + nameplate_open_url() + "', inWindow: " + (np_window ? "true" : "false") +
 	       " }; window.dispatchEvent(new Event('nameplate-host'));";
 }
 

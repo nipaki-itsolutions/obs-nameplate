@@ -1,8 +1,8 @@
 # Code signing policy
 
-Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+Planned: free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
 
-**Status:** applied for (2026). Releases up to and including the first signed one are listed on the [Releases page](https://github.com/nipaki-itsolutions/obs-nameplate/releases); each release says whether its files are signed. Until then, check downloads against `SHA256SUMS.txt` on the Releases page.
+**Status:** applied for on 2026-11-28 and declined for now (not enough public visibility yet); we will apply again. Releases are **not signed** until then. Releases are listed on the [Releases page](https://github.com/nipaki-itsolutions/obs-nameplate/releases); each release says whether its files are signed. Until then, check downloads against `SHA256SUMS.txt` on the Releases page.
 
 ## What is signed
 

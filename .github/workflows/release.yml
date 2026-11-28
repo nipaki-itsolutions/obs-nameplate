@@ -120,6 +120,15 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
+          append_body: true
+          body: |
+            ## Install (Windows, OBS 30 or newer)
+            1. Download **Nameplate-Setup-&lt;version&gt;.exe** from the files below. If your browser says the file *isn't commonly downloaded*: Edge → **⋯ → Keep → Show more → Keep anyway**; Chrome → **Keep**.
+            2. **Close OBS**, then run the installer (no admin rights needed).
+            3. If Windows shows **"Windows protected your PC"**: click **More info → Run anyway**. Nameplate isn't code-signed yet, so Windows doesn't know the publisher; this warning is expected.
+            4. Start OBS: the **Nameplate** dock opens on the right.
+
+            Optional check: `Get-FileHash $HOME\Downloads\Nameplate-Setup-<version>.exe` in PowerShell must match the line in **SHA256SUMS.txt**. Full guide: [README](https://github.com/nipaki-itsolutions/obs-nameplate#install-on-windows-installer-obs-30-or-newer).
           files: |
             release/Nameplate-Setup-*.exe
             release/Nameplate-*.zip

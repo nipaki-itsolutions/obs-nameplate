@@ -33,23 +33,34 @@
   function mkSlot(name, title, tpl, hide, key) {
     return { id: LT.uid(), name, title, key: key || '', hide: hide == null ? 8 : hide, inQueue: true, style: LT.defaultStyle(tpl || 'clean') };
   }
-  function withKeys(list) { return list.map((s, i) => { s.key = i < 9 ? 'Ctrl+' + (i + 1) : ''; return s; }); }
-  function defaults() {
-    const groups = [
-      { id: LT.uid(), name: 'Morning Show', slots: withKeys([
-        mkSlot('Maria Santos', 'Host · Morning Show', 'clean', 8),
-        mkSlot('Jose Reyes', 'Municipal Engineer', 'clean', 8),
-        mkSlot('Ana Cruz', 'Guest Speaker', 'wipe', 10),
-        mkSlot('Announcement', 'Your announcement text', 'ticker', 15),
-        mkSlot('Follow us', '@yourpage on Facebook', 'pill', 6),
-        mkSlot('Live from Benguet', 'La Trinidad Session Hall', 'location', 0)
-      ]) },
-      { id: LT.uid(), name: 'Session Hall', slots: withKeys([
-        mkSlot('Presiding Officer', 'Name here', 'clean', 10),
-        mkSlot('Board Member', 'Name here', 'clean', 10),
-        mkSlot('Regular Session', 'Session number and date', 'location', 0)
-      ]) }
-    ];
+  /* Sample events: a fresh start loads both, and "+ Add sample group" adds another copy. Two events, each slot showing a different useful template
+     (all 6 built-in + 4 ready-made), with fitting Filipino names. [name, title, template] */
+  const SAMPLE_EVENTS = [
+    { name: 'Digital Marketing Seminar', slots: [
+      ['Dr. Maria Teresa Lopez', 'Keynote Speaker', 'clean'],
+      ['Engr. Jose Paolo Reyes', 'Resource Speaker · Social Media Strategy', 'pb_card'],
+      ['Function Hall A', 'Pines City Convention Center', 'location'],
+      ['Next Session', 'Q&A and Open Forum · 2:30 PM', 'ticker'],
+      ['#DigitalPH2026', 'Share your takeaways', 'pill']] },
+    { name: 'Basketball League Finals', slots: [
+      ['Coach Danilo Pascual', 'Head Coach · Mabini Warriors', 'wipe'],
+      ['Jerome Agustin', 'Finals MVP Candidate', 'pb_sports'],
+      ['Ma. Cristina Ocampo', 'League Commissioner', 'glass'],
+      ['Mabini Warriors vs. Rizal Titans', 'Game 7 · Championship', 'pb_event'],
+      ['Score Update', 'Warriors 78 – Titans 74 · 4th Quarter', 'pb_news']] }
+  ];
+  /* A fresh style in a built-in or ready-made template, with its own colors. Needs no saved data, so a fresh
+     start (load() runs before the rest of this file) can use it. */
+  function sampleStyle(tpl) {
+    const pb = LT.PREBUILT_TEMPLATES.find((t) => t.id === tpl);
+    return Object.assign(LT.defaultStyle(pb ? 'clean' : tpl), { template: tpl },
+      LT.clone(pb ? LT.normalizeTplDef(pb.def).colors : LT.template(tpl).colors));
+  }
+  function sampleSlots(ev, hide) {
+    return ev.slots.map(([nm, ti, tpl], i) => { const sl = mkSlot(nm, ti, 'clean', hide, i < 9 ? 'Ctrl+' + (i + 1) : ''); sl.style = sampleStyle(tpl); return sl; });
+  }
+  function defaults() {      // fresh start (new install, or no saved data): the two sample events
+    const groups = SAMPLE_EVENTS.map((ev) => ({ id: LT.uid(), name: ev.name, archived: false, slots: sampleSlots(ev, 8) }));
     return {
       v: 1, groups, activeGroupId: groups[0].id, selId: groups[0].slots[0].id,
       themes: [], templates: [], posPresets: [], fonts: [], triggers: [],
@@ -698,24 +709,6 @@
       text: 'Delete “' + x.name + '” and its ' + nSlots(x) + '? You can Undo right after.' };
     renderModal();
   }
-  /* Sample events for "+ Add sample group": two events, each slot showing a different useful template
-     (all 6 built-in + 4 ready-made), with fitting Filipino names. [name, title, template] */
-  const SAMPLE_EVENTS = [
-    { name: 'Digital Marketing Seminar', slots: [
-      ['Dr. Maria Teresa Lopez', 'Keynote Speaker', 'clean'],
-      ['Engr. Jose Paolo Reyes', 'Resource Speaker · Social Media Strategy', 'pb_card'],
-      ['Function Hall A', 'Pines City Convention Center', 'location'],
-      ['Next Session', 'Q&A and Open Forum · 2:30 PM', 'ticker'],
-      ['#DigitalPH2026', 'Share your takeaways', 'pill']] },
-    { name: 'Basketball League Finals', slots: [
-      ['Coach Danilo Pascual', 'Head Coach · Mabini Warriors', 'wipe'],
-      ['Jerome Agustin', 'Finals MVP Candidate', 'pb_sports'],
-      ['Ma. Cristina Ocampo', 'League Commissioner', 'glass'],
-      ['Mabini Warriors vs. Rizal Titans', 'Game 7 · Championship', 'pb_event'],
-      ['Score Update', 'Warriors 78 – Titans 74 · 4th Quarter', 'pb_news']] }
-  ];
-  /* A fresh style in a template, with that template's own colors and sizes. */
-  const styleForTemplate = (tpl) => Object.assign(LT.defaultStyle(LT.isCustomTpl(tpl) ? 'clean' : tpl), { template: tpl }, tplColors(tpl));
   function nextSampleEvent() {
     const used = new Set(state.groups.map((x) => x.name));
     return SAMPLE_EVENTS.find((e) => !used.has(e.name)) || SAMPLE_EVENTS[state.groups.length % SAMPLE_EVENTS.length];
@@ -1528,7 +1521,7 @@
       case 'g-add-sample': {
         const ev = nextSampleEvent(), from = sel();
         const ng = { id: LT.uid(), name: uniqueGroupName(ev.name), archived: false, slots: [] };
-        ev.slots.forEach(([nm, ti, tpl], i) => { const sl = mkSlot(nm, ti, 'clean', from ? from.hide : 8, i < 9 ? 'Ctrl+' + (i + 1) : ''); sl.style = styleForTemplate(tpl); ng.slots.push(sl); });
+        ng.slots = sampleSlots(ev, from ? from.hide : 8);
         withUndo('Added sample group ' + ng.name + ' (' + nSlots(ng) + ')', () => { state.groups.push(ng); openGroup(ng); });
         break;
       }

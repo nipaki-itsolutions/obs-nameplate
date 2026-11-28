@@ -109,6 +109,8 @@ async def main():
             return w
 
         # Slot settings: gear per slot opens a separate window with Slot / Combine / Style groups
+        fresh = await dock.eval_on_selector_all('[data-group-sel] option', 'e => e.map(x => x.textContent)')
+        check('Fresh start loads the two sample events', fresh == ['Digital Marketing Seminar (5 slots)', 'Basketball League Finals (5 slots)'], str(fresh))
         check('Each slot has a gear', await dock.locator('.slot .gear').count() == await dock.locator('.slot').count())
         check('Dock bottom has no Name/Title/auto-hide fields', await dock.locator('#foot [data-slot]').count() == 0)
         gb = dock.locator('#foot [data-act="slot-gear"]')
@@ -145,9 +147,9 @@ async def main():
         bar2 = await sw.locator('.set-head').bounding_box()
         check('Bar stays at the bottom when scrolled', abs(bar2['y'] + bar2['height'] - vh) <= 2 and await sw.locator('[data-act="settings-close"]').is_visible())
         await sw.evaluate("(document.scrollingElement || document.body).scrollTop = 0")
-        await sw.fill('[data-slot="title"]', 'Host · Morning Show!')
-        check('Title typed in window updates the slot list', 'Morning Show!' in await dock.locator('.slot.sel .sub').inner_text())
-        await sw.fill('[data-slot="title"]', 'Host · Morning Show')
+        await sw.fill('[data-slot="title"]', 'Keynote Speaker!')
+        check('Title typed in window updates the slot list', 'Keynote Speaker!' in await dock.locator('.slot.sel .sub').inner_text())
+        await sw.fill('[data-slot="title"]', 'Keynote Speaker')
         # Like OBS: window.close() is replaced by a function that only logs — Done must still close the window
         await sw.evaluate("() => { window.close = () => console.log('OBS browser docks cannot be closed using JavaScript.'); }")
         await click_close(sw, '[data-act="settings-close"]')
@@ -157,18 +159,18 @@ async def main():
         # Show to Program (auto-hide off so timing can't interfere)
         await dock.click('[data-act="show"]')
         await prog.wait_for_timeout(1200)
-        check('Show to Program reaches the renderer', await name_on(prog) == 'Maria Santos', await name_on(prog))
+        check('Show to Program reaches the renderer', await name_on(prog) == 'Dr. Maria Teresa Lopez', await name_on(prog))
 
         # Edits in the slot settings show in its preview at once, but reach Program only when Done is clicked
         sw = await open_settings()
-        await sw.fill('[data-slot="name"]', 'Maria S. Santos')
+        await sw.fill('[data-slot="name"]', 'Dr. Maria T. Lopez')
         await prog.wait_for_timeout(400)
-        check('While editing, Program keeps the old version', await name_on(prog) == 'Maria Santos', await name_on(prog))
+        check('While editing, Program keeps the old version', await name_on(prog) == 'Dr. Maria Teresa Lopez', await name_on(prog))
         check('Dock shows the "Update on air" bar meanwhile', await dock.locator('[data-act="push-live"]').count() == 1)
-        check('Settings preview already shows the edit', 'Maria S. Santos' in await sw.frame_locator('#pv').locator('#lt .name').inner_text())
+        check('Settings preview already shows the edit', 'Dr. Maria T. Lopez' in await sw.frame_locator('#pv').locator('#lt .name').inner_text())
         await click_close(sw, '[data-act="settings-close"]')
         await prog.wait_for_timeout(400)
-        check('Done sends the edit to Program', await name_on(prog) == 'Maria S. Santos', await name_on(prog))
+        check('Done sends the edit to Program', await name_on(prog) == 'Dr. Maria T. Lopez', await name_on(prog))
         check('Bar gone after Done', await dock.locator('[data-act="push-live"]').count() == 0)
         await dock.wait_for_timeout(200)
 
@@ -185,10 +187,10 @@ async def main():
         sw = await open_settings()
         await sw.click('[data-act="combine"]')
         partners = await sw.eval_on_selector_all('[data-combine-partner] option', 'e => e.map(x => x.textContent)')
-        check('Combine: choose a slot from the same group', len(partners) == 5 and partners[0].startswith('2 ·'), str(partners[:2]))
-        await sw.select_option('[data-combine-partner]', index=1)          # 3 · Ana Cruz
-        check('Combined slot shows "+ partner" tag in the dock', '+ Ana' in await dock.locator('.slot.sel').inner_text())
-        await sw.select_option('[data-combine-partner]', index=0)          # back to 2 · Jose Reyes
+        check('Combine: choose a slot from the same group', len(partners) == 4 and partners[0].startswith('2 ·'), str(partners[:2]))
+        await sw.select_option('[data-combine-partner]', index=1)          # 3 · Function Hall A
+        check('Combined slot shows "+ partner" tag in the dock', '+ Function' in await dock.locator('.slot.sel').inner_text())
+        await sw.select_option('[data-combine-partner]', index=0)          # back to 2 · Engr. Jose Paolo Reyes
         await sw.click('[data-act="layout"][data-v="one"]')
         check('Separator choices appear for One line', await sw.locator('[data-combine-sep="sep"] option').count() == 9 and await sw.input_value('[data-combine-sep="sep"]') == '&')
         check('Settings window redraws after a change', await sw.is_visible('[data-act="layout"][data-v="one"].on'))
@@ -346,9 +348,9 @@ async def main():
         n_rows = await ew.locator('.grp-row:has([data-gname])').count()
         check('Export, Duplicate, Archive, Remove icons on every group', all([
             await ew.locator(f'.grp-row:has([data-gname]) [data-act="{a}"] svg').count() == n_rows for a in ('g-export', 'g-dup', 'g-archive', 'g-remove')]))
-        check('Icon buttons have names', await ew.get_attribute(f'[data-act="g-export"][data-id="{copy_id}"]', 'aria-label') == 'Export Morning Show (copy)')
+        check('Icon buttons have names', await ew.get_attribute(f'[data-act="g-export"][data-id="{copy_id}"]', 'aria-label') == 'Export Digital Marketing Seminar (copy)')
         await ew.click(f'[data-act="g-export"][data-id="{copy_id}"]')
-        check('Row Export opens export for that group', 'Morning Show (copy)' in await ew.inner_text('#modal'))
+        check('Row Export opens export for that group', 'Digital Marketing Seminar (copy)' in await ew.inner_text('#modal'))
         await ew.click('#modal [data-act="m-close"]')
         await close_groups(ew)
         await dock.select_option('[data-group-sel]', copy_id)
@@ -372,13 +374,13 @@ async def main():
 
         # Guests CSV (General Settings → Guests)
         gw = await open_general('guests')
-        await gw.fill('#csv-text', 'name,title\nPedro Cruz,Mayor\n"Reyes, Ana",Councilor')
+        await gw.fill('#csv-text', 'name,title\nPedro Cruz,Mayor\n"Reyes, Ana",Councilor\nLiza Manalo,Vice Mayor')
         await dock.locator('.slot').nth(1).click()      # something in the dock redraws the window...
         check('Typed guest list survives a redraw', 'Pedro Cruz' in await gw.input_value('#csv-text'))
         await dock.locator('.slot').nth(0).click()
         await gw.click('[data-act="csv-parse"]')
         await gw.click('[data-act="guests-add"]')
-        check('Guests import adds 2 slots', 'Added 2 guests' in await gw.inner_text('#toast'))
+        check('Guests import adds 3 slots', 'Added 3 guests' in await gw.inner_text('#toast'))
         check('Close Guests window', await close_general(gw))
 
         # "+" in the SLOTS header adds a slot (and it is visible + selected)
@@ -446,10 +448,10 @@ async def main():
         await dock.keyboard.press('Alt+ArrowUp')
 
         # New slots copy the style of the selected slot
-        await dock.locator('.slot').nth(2).click()   # Ana Cruz, Slide Wipe
+        await dock.locator('.slot').nth(2).click()   # Function Hall A, Location
         await dock.click('.slots-label + .row [data-act="slot-add"]')
         sw = await open_settings()
-        check('New slot copies the selected slot style', await sw.get_attribute('[data-act="tpl"].on', 'data-v') == 'wipe')
+        check('New slot copies the selected slot style', await sw.get_attribute('[data-act="tpl"].on', 'data-v') == 'location')
         check('Empty name and title in settings, header just "Slot n"', await sw.input_value('[data-slot="name"]') == '' and await sw.input_value('[data-slot="title"]') == '' and '·' not in await sw.locator('.set-head h2').inner_text())
         await sw.click('[data-act="slot-delete"]')
         await dock.wait_for_timeout(200)
@@ -510,14 +512,17 @@ async def main():
         first_ev = await ew.locator('.grp-row.on [data-gname]').input_value()
         id_a = await ew.locator('.grp-row.on [data-gname]').get_attribute('data-gname')
         names = await dock.eval_on_selector_all('.slot .nm', 'e => e.map(x => x.textContent)')
-        check('Sample group has an event name and sample slots', first_ev == 'Digital Marketing Seminar' and names[0] == 'Dr. Maria Teresa Lopez' and len(names) == 5, f'{first_ev} {names[:2]}')
+        # a fresh start already has both sample events, so these copies are named "… 2"
+        first_base = next((e for e in ('Digital Marketing Seminar', 'Basketball League Finals') if first_ev.startswith(e)), None)
+        check('Sample group has an event name and sample slots', first_base is not None and first_ev != first_base and len(names) == 5 and names[0] in ('Dr. Maria Teresa Lopez', 'Coach Danilo Pascual'), f'{first_ev} {names[:2]}')
         check('Sample slots get hotkeys', await dock.locator('.slot .key').first.inner_text() == 'Ctrl+1')
         subs = await dock.eval_on_selector_all('.slot .sub', 'e => e.map(x => x.textContent.split(" · ").pop())')
-        check('Each sample slot shows a different template', len(set(subs)) == 5 and 'Rounded Card' in subs and 'Ticker Alert' in subs, str(subs))
+        check('Each sample slot shows a different template', len(set(subs)) == 5, str(subs))
         await ew.click('[data-act="g-add-sample"]')
         second_ev = await ew.locator('.grp-row.on [data-gname]').input_value()
         id_b = await ew.locator('.grp-row.on [data-gname]').get_attribute('data-gname')
-        check('Next sample group uses a different event', second_ev == 'Basketball League Finals' and 'Coach Danilo Pascual' in await dock.inner_text('#body'), second_ev)
+        second_base = next((e for e in ('Digital Marketing Seminar', 'Basketball League Finals') if second_ev.startswith(e)), None)
+        check('Next sample group uses a different event', second_base is not None and second_base != first_base, second_ev)
         for gid in (id_b, id_a):
             await ew.click(f'[data-act="g-remove"][data-id="{gid}"]')
             if await ew.locator('[data-act="m-confirm"]').count():
@@ -858,7 +863,7 @@ async def main():
         await dock.wait_for_timeout(200)
         first_name = await dock.locator('.slot.sel .nm').inner_text()
         await dock.click('[data-act="show"]')
-        await prog.wait_for_timeout(500)
+        await prog.wait_for_timeout(300)   # well inside the 1.6 s entrance
         next_key = await dock.locator('.slot').nth(2).locator('.key').inner_text()   # e.g. Ctrl+3: show another slot right away
         await dock.locator('.slot-main').nth(0).focus()
         await dock.keyboard.press(next_key.replace('Ctrl', 'Control'))

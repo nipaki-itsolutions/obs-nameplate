@@ -1,0 +1,271 @@
+/*
+Nameplate - Lower Thirds for OBS
+Copyright (C) 2026 Nicko
+
+This program is free software; you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation; either version 2 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License along
+with this program. If not, see <https://www.gnu.org/licenses/>
+*/
+
+/*
+ * What the native plugin adds on top of the web build:
+ *  - the Nameplate dock (an OBS browser panel showing the bundled web/dock.html), shown on first run;
+ *  - global hotkeys in OBS Settings → Hotkeys ("Show slot with hotkey 1–9", "Hide"), forwarded to the dock;
+ *  - the Nameplate source in the + menu (nameplate-source.cpp).
+ * The dock talks to the renderer exactly like the web build (BroadcastChannel / localStorage), so the web
+ * code stays the single source of truth.
+ */
+
+#include <obs-module.h>
+#include <obs-frontend-api.h>
+#include <util/platform.h>
+
+#include <QDockWidget>
+#include <QLabel>
+#include <QMainWindow>
+#include <QPointer>
+#include <QString>
+#include <QUrl>
+#include <QVBoxLayout>
+#include <QWidget>
+
+#include <string>
+
+#include "browser-panel.hpp"
+#include "nameplate.h"
+#include "plugin-support.h"
+
+OBS_DECLARE_MODULE()
+OBS_MODULE_USE_DEFAULT_LOCALE("obs-nameplate", "en-US")
+
+MODULE_EXPORT const char *obs_module_description(void)
+{
+	return obs_module_text("Description");
+}
+
+static const char *DOCK_ID = "nameplate-dock";
+
+static QPointer<QWidget> dock_host;      // lives inside the OBS dock; the browser goes in once OBS has loaded
+static QPointer<QWidget> dock_widget; // the QCefWidget (held as QWidget: its meta-object lives in obs-browser)
+static QCefWidget *dock_browser(void)
+{
+	return static_cast<QCefWidget *>(dock_widget.data());
+}
+
+/* ---------- helpers ---------- */
+
+std::string nameplate_web_url(const char *page)
+{
+	std::string rel = std::string("web/") + page;
+	char *file = obs_module_file(rel.c_str());
+	if (!file)
+		return "";
+	char *abs = os_get_abs_path_ptr(file); // the data path can be relative to obs64.exe
+	QString local = QString::fromUtf8(abs ? abs : file);
+	bfree(abs);
+	bfree(file);
+	return QUrl::fromLocalFile(local).toString(QUrl::FullyEncoded).toStdString();
+}
+
+static obs_data_t *load_config(const char *name)
+{
+	char *path = obs_module_config_path(name);
+	obs_data_t *data = path ? obs_data_create_from_json_file_safe(path, "bak") : nullptr;
+	bfree(path);
+	return data ? data : obs_data_create();
+}
+
+static void save_config(obs_data_t *data, const char *name)
+{
+	char *dir = obs_module_config_path("");
+	if (dir) {
+		os_mkdirs(dir);
+		bfree(dir);
+	}
+	char *path = obs_module_config_path(name);
+	if (path) {
+		obs_data_save_json_safe(data, path, "tmp", "bak");
+		bfree(path);
+	}
+}
+
+/* Run JavaScript in the dock page (from any thread). */
+static void run_in_dock(const std::string &js)
+{
+	QWidget *host = dock_host;
+	if (!host)
+		return;
+	QMetaObject::invokeMethod(
+		host,
+		[js]() {
+			if (QCefWidget *b = dock_browser())
+				b->executeJavaScript(js);
+		},
+		Qt::QueuedConnection);
+}
+
+/* ---------- hotkeys (OBS Settings → Hotkeys) ---------- */
+
+static const int HOTKEY_COUNT = 10; // 0 = Hide, 1–9 = show the slot whose dock hotkey ends in that digit
+static obs_hotkey_id hotkeys[HOTKEY_COUNT];
+
+static std::string hotkey_key(int i)
+{
+	return i == 0 ? "hide" : "show" + std::to_string(i);
+}
+
+static void hotkey_pressed(void *data, obs_hotkey_id, obs_hotkey_t *, bool pressed)
+{
+	if (!pressed)
+		return;
+	int n = (int)(intptr_t)data;
+	run_in_dock(n == 0 ? "window.nameplateNative && nameplateNative.hotkey('hide')"
+			   : "window.nameplateNative && nameplateNative.hotkey('show', " + std::to_string(n) + ")");
+}
+
+static void register_hotkeys(void)
+{
+	obs_data_t *saved = load_config("hotkeys.json");
+	for (int i = 0; i < HOTKEY_COUNT; i++) {
+		std::string name = "nameplate." + hotkey_key(i);
+		QString desc = i == 0 ? QString::fromUtf8(obs_module_text("Hotkey.Hide"))
+				      : QString::fromUtf8(obs_module_text("Hotkey.Show")).arg(i);
+		hotkeys[i] = obs_hotkey_register_frontend(name.c_str(), desc.toUtf8().constData(), hotkey_pressed,
+							  (void *)(intptr_t)i);
+		obs_data_array_t *keys = obs_data_get_array(saved, hotkey_key(i).c_str());
+		if (keys) {
+			obs_hotkey_load(hotkeys[i], keys);
+			obs_data_array_release(keys);
+		}
+	}
+	obs_data_release(saved);
+}
+
+static void save_hotkeys(void)
+{
+	obs_data_t *data = obs_data_create();
+	for (int i = 0; i < HOTKEY_COUNT; i++) {
+		if (hotkeys[i] == OBS_INVALID_HOTKEY_ID)
+			continue;
+		obs_data_array_t *keys = obs_hotkey_save(hotkeys[i]);
+		obs_data_set_array(data, hotkey_key(i).c_str(), keys);
+		obs_data_array_release(keys);
+	}
+	save_config(data, "hotkeys.json");
+	obs_data_release(data);
+}
+
+/* ---------- dock ---------- */
+
+static void create_dock_host(void)
+{
+	auto *host = new QWidget();
+	auto *layout = new QVBoxLayout(host);
+	layout->setContentsMargins(0, 0, 0, 0);
+	host->setMinimumSize(300, 300);
+	if (!obs_frontend_add_dock_by_id(DOCK_ID, obs_module_text("DockTitle"), host)) {
+		obs_log(LOG_WARNING, "could not add the Nameplate dock");
+		delete host;
+		return;
+	}
+	dock_host = host;
+}
+
+static void create_dock_browser(void)
+{
+	if (!dock_host || dock_widget)
+		return;
+	QCef *cef = obs_browser_init_panel();
+	std::string url = nameplate_web_url("dock.html");
+	if (!cef || url.empty()) {
+		obs_log(LOG_WARNING, "browser panels unavailable (%s)", cef ? "dock.html missing" : "no obs-browser");
+		auto *label = new QLabel(QString::fromUtf8(obs_module_text("NoBrowser")), dock_host);
+		label->setWordWrap(true);
+		label->setMargin(12);
+		dock_host->layout()->addWidget(label);
+		return;
+	}
+	cef->init_browser();
+	cef->wait_for_browser_init();
+	QCefWidget *browser = cef->create_widget(dock_host, url, nullptr);
+	if (!browser)
+		return;
+	dock_widget = browser;
+	browser->allowAllPopups(true); // the settings windows are pop-ups (window.open)
+	// Runs after each page load; tells the web code that the native plugin is here.
+	std::string startup = std::string("window.nameplateHost = { native: true, version: '") + PLUGIN_VERSION +
+			      "' }; window.dispatchEvent(new Event('nameplate-host'));";
+	browser->setStartupScript(startup);
+	dock_host->layout()->addWidget(browser);
+	obs_log(LOG_INFO, "dock ready: %s", url.c_str());
+}
+
+/* First run: put the dock on the right of the OBS window so people find it. Later runs keep the user's layout. */
+static void show_dock_first_time(void)
+{
+	obs_data_t *settings = load_config("settings.json");
+	if (!obs_data_get_bool(settings, "dock_shown")) {
+		auto *main = static_cast<QMainWindow *>(obs_frontend_get_main_window());
+		QDockWidget *dock = main ? main->findChild<QDockWidget *>(DOCK_ID) : nullptr;
+		if (dock) {
+			dock->setFloating(false);
+			main->addDockWidget(Qt::RightDockWidgetArea, dock);
+			dock->show();
+			obs_data_set_bool(settings, "dock_shown", true);
+			save_config(settings, "settings.json");
+		}
+	}
+	obs_data_release(settings);
+}
+
+static void on_frontend_event(enum obs_frontend_event event, void *)
+{
+	if (event == OBS_FRONTEND_EVENT_FINISHED_LOADING) {
+		create_dock_browser();
+		show_dock_first_time();
+	} else if (event == OBS_FRONTEND_EVENT_EXIT) {
+		save_hotkeys();
+		if (QCefWidget *b = dock_browser())
+			b->closeBrowser();
+	}
+}
+
+static void on_frontend_save(obs_data_t *, bool saving, void *)
+{
+	if (saving)
+		save_hotkeys();
+}
+
+/* ---------- module ---------- */
+
+bool obs_module_load(void)
+{
+	for (int i = 0; i < HOTKEY_COUNT; i++)
+		hotkeys[i] = OBS_INVALID_HOTKEY_ID;
+	nameplate_register_source();
+	register_hotkeys();
+	create_dock_host();
+	obs_frontend_add_event_callback(on_frontend_event, nullptr);
+	obs_frontend_add_save_callback(on_frontend_save, nullptr);
+	obs_log(LOG_INFO, "loaded (version %s)", PLUGIN_VERSION);
+	return true;
+}
+
+void obs_module_unload(void)
+{
+	obs_frontend_remove_event_callback(on_frontend_event, nullptr);
+	obs_frontend_remove_save_callback(on_frontend_save, nullptr);
+	for (int i = 0; i < HOTKEY_COUNT; i++)
+		if (hotkeys[i] != OBS_INVALID_HOTKEY_ID)
+			obs_hotkey_unregister(hotkeys[i]);
+	obs_log(LOG_INFO, "unloaded");
+}

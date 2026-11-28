@@ -1,0 +1,46 @@
+name: Native plugin
+
+# Builds the native OBS plugin (plugin/) for Windows and uploads it as an artifact.
+# The OBS sources, obs-deps and Qt6 listed in plugin/buildspec.json are downloaded by CMake and cached.
+on:
+  push:
+    paths:
+      - 'plugin/**'
+      - 'web/**'
+      - '.github/workflows/plugin.yml'
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: plugin
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache OBS dependencies
+        uses: actions/cache@v4
+        with:
+          path: plugin/.deps
+          key: obs-deps-windows-${{ hashFiles('plugin/buildspec.json') }}
+
+      - name: Configure
+        run: cmake --preset windows-x64
+
+      - name: Build
+        run: cmake --build --preset windows-x64 --config RelWithDebInfo --parallel -- /consoleLoggerParameters:Summary /noLogo
+
+      - name: Install into a folder
+        run: cmake --install build_x64 --prefix "${{ github.workspace }}/release/plugin" --config RelWithDebInfo
+
+      - name: List files
+        run: Get-ChildItem -Recurse "${{ github.workspace }}/release/plugin" | Select-Object -ExpandProperty FullName
+
+      - name: Upload plugin
+        uses: actions/upload-artifact@v4
+        with:
+          name: obs-nameplate-plugin-windows
+          path: release/plugin
+          if-no-files-found: error

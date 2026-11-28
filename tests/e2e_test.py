@@ -415,6 +415,15 @@ async def main():
         await dock.click('[data-act="undo"]')
         check('Undo removes the duplicates', await dock.locator('.slot').count() == n_before)
 
+        # Native plugin hotkeys (OBS Settings → Hotkeys) call window.nameplateNative in the dock
+        key2 = await dock.evaluate("(() => { const s = JSON.parse(localStorage.getItem('lt-state-v1')); const g = s.groups.find(x => x.id === s.activeGroupId && !x.archived) || s.groups.find(x => !x.archived); const x = g.slots.find(y => y.key && y.key.slice(-1) === '2'); return x ? x.name : null; })()")
+        ok = await dock.evaluate("window.nameplateNative.hotkey('show', 2)")
+        await prog.wait_for_timeout(900)
+        on = await prog.evaluate("(document.querySelector('#lt .name') || {}).textContent || ''")
+        check('Plugin hotkey shows the slot with hotkey 2', ok and key2 is not None and on == key2, on)
+        await dock.evaluate("window.nameplateNative.hotkey('hide')")
+        await prog.wait_for_timeout(1200)
+        check('Plugin hotkey Hide clears Program', await prog.locator('#lt .card').count() == 0)
         # Search (shown for 8+ slots) and keyboard reordering
         check('Search box shown for long lists', await dock.is_visible('[data-search]'))
         await dock.fill('[data-search]', 'pedro')

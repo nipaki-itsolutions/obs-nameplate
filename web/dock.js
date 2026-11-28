@@ -511,7 +511,7 @@
       '<label class="field">Password<input id="s-pw" data-keep type="password" value="' + esc(st.wsPassword) + '"></label>' +
       '<p class="small">Status: <b>' + esc(STATUS_TEXT[ui.wsStatus] || ui.wsStatus) + '</b></p>' +
       '<button class="btn primary" data-act="s-save">Save &amp; connect</button></div>' +
-      '<div class="sec"><span class="label">ABOUT</span><p class="note">Nameplate - Lower Thirds for OBS v' + LT.VERSION + ' · free and open source (GPL-2.0). Hotkeys work while the dock has focus; global OBS hotkeys need the native plugin (planned).</p>' +
+      '<div class="sec"><span class="label">ABOUT</span><p class="note">Nameplate - Lower Thirds for OBS v' + LT.VERSION + ' · free and open source (GPL-2.0). ' + (window.nameplateHost && window.nameplateHost.native ? 'Plugin ' + esc(window.nameplateHost.version || '') + ' is active: set global hotkeys in OBS → Settings → Hotkeys (Nameplate).' : 'Hotkeys work while the dock has focus; global OBS hotkeys come with the native plugin.') + '</p>' +
       '<button class="btn danger" data-act="reset-everything">Reset everything to defaults</button></div>';
   }
   /* Themes: saved looks (Nameplate style settings only) that can be applied to slots. */
@@ -1775,6 +1775,18 @@
     }
   };
   ['click', 'input', 'change', 'keydown'].forEach((t) => document.addEventListener(t, HANDLERS[t]));
+
+  /* Native plugin: OBS Settings → Hotkeys → "Nameplate: Show slot with hotkey N" / "Nameplate: Hide" call this.
+     N matches the digit of a slot's own hotkey (Ctrl+N or Alt+N) in the current group, so hotkeys stay with the slot. */
+  window.nameplateNative = {
+    hotkey(act, n) {
+      if (act === 'hide') { if (ui.queueTimer) stopQueue(true); hideAll(); return true; }
+      const slot = grp().slots.find((x) => x.key && x.key.slice(-1) === String(n));
+      if (slot) { state.selId = slot.id; showSlot(slot); }
+      return !!slot;
+    }
+  };
+  window.addEventListener('nameplate-host', () => render());   // the plugin announces itself after load
 
   /* Keyboard reorder (Alt+Up/Down on a focused slot). Hotkeys stay with the slot. */
   function moveSlot(id, dir) {

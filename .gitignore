@@ -5,3 +5,6 @@ __pycache__/
 .claude/settings.local.json
 build/
 release/
+build_*/
+.deps/
+release/

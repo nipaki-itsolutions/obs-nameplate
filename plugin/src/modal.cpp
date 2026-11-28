@@ -133,18 +133,34 @@ void block_obs(void)
 	watch->start();
 }
 
+const int RADIUS = 12; // px; dock.css draws a border with the same radius (html.np-modal)
+
+/* Rounded corners that work on Windows 10 too: cut the window to a rounded rectangle. */
+void round_corners(HWND hwnd, int w, int h)
+{
+	HRGN rgn = CreateRoundRectRgn(0, 0, w + 1, h + 1, 2 * RADIUS, 2 * RADIUS);
+	if (rgn && !SetWindowRgn(hwnd, rgn, TRUE)) // the window owns the region on success
+		DeleteObject(rgn);
+}
+
 void make_modal(HWND hwnd)
 {
 	modals.push_back(hwnd);
-	// dialog look: no title bar or resize frame (the page has its own header and Done)
+	// The page fills the client area. Keep that size: the window loses its frame, and the page must still
+	// fill it exactly (otherwise a white strip shows at the bottom and right).
+	RECT client;
+	GetClientRect(hwnd, &client);
+	int w = client.right - client.left, h = client.bottom - client.top;
+	// dialog look: no title bar, frame or border (the page has its own header, Done and a rounded border)
 	LONG_PTR style = GetWindowLongPtrW(hwnd, GWL_STYLE);
-	style &= ~(WS_CAPTION | WS_THICKFRAME | WS_SYSMENU | WS_MINIMIZEBOX | WS_MAXIMIZEBOX);
-	style |= WS_POPUP | WS_BORDER;
+	style &= ~(WS_CAPTION | WS_THICKFRAME | WS_SYSMENU | WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_BORDER | WS_DLGFRAME);
+	style |= WS_POPUP;
 	SetWindowLongPtrW(hwnd, GWL_STYLE, style);
-	// centred over the OBS window, kept inside its screen
-	RECT win, owner;
-	GetWindowRect(hwnd, &win);
-	int w = win.right - win.left, h = win.bottom - win.top;
+	LONG_PTR ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+	ex &= ~(WS_EX_DLGMODALFRAME | WS_EX_CLIENTEDGE | WS_EX_WINDOWEDGE | WS_EX_STATICEDGE);
+	SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex);
+	// centred over the OBS window (or the Nameplate window), kept inside its screen
+	RECT owner;
 	HWND m = main_hwnd();
 	if (m && GetWindowRect(m, &owner)) {
 		MONITORINFO mi = {sizeof(mi)};
@@ -160,8 +176,12 @@ void make_modal(HWND hwnd)
 		SetWindowPos(hwnd, HWND_TOP, x, y, w, h, SWP_FRAMECHANGED | SWP_SHOWWINDOW);
 	} else {
 		block_obs();
-		SetWindowPos(hwnd, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_FRAMECHANGED);
+		SetWindowPos(hwnd, HWND_TOP, 0, 0, w, h, SWP_NOMOVE | SWP_FRAMECHANGED);
 	}
+	// the browser view inside keeps its old size unless told: make it fill the (now frameless) window
+	for (HWND child = GetWindow(hwnd, GW_CHILD); child; child = GetWindow(child, GW_HWNDNEXT))
+		SetWindowPos(child, nullptr, 0, 0, w, h, SWP_NOZORDER | SWP_NOACTIVATE);
+	round_corners(hwnd, w, h);
 	SetForegroundWindow(hwnd);
 }
 

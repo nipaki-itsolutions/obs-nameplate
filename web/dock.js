@@ -788,6 +788,7 @@
   function askModal(w) {
     const url = window.nameplateHost && window.nameplateHost.modalUrl;
     if (!url) return;
+    try { w.document.documentElement.classList.add('np-modal'); } catch (e) { /* ignore */ }   // rounded border (dock.css)
     try { fetch(url + '&title=' + encodeURIComponent(w.document.title), { method: 'POST' }).catch(() => {}); } catch (e) { /* ignore */ }
   }
   function openSettings(id) {

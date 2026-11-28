@@ -183,7 +183,12 @@ body.popwin { height: auto; min-height: 100%; overflow: auto; }
 .gbody > .sec { border: 1px solid var(--border); border-radius: 10px; padding: 12px; background: var(--dock); }
 .gbody > .sec:last-child { border-bottom: 1px solid var(--border); }
 /* Window layout: tabs first and pinned at the top; the Done bar always at the bottom, even when the content is short. */
-body.popwin { display: flex; flex-direction: column; min-height: 100vh; }
+body.popwin { display: flex; flex-direction: column; min-height: 100vh; box-sizing: border-box; }
+/* Settings windows: no page scroll bar (the mouse wheel, touchpad and keys still scroll) — owner, 2026-11-28 */
+html:has(> body.popwin), body.popwin { scrollbar-width: none; }
+html:has(> body.popwin)::-webkit-scrollbar, body.popwin::-webkit-scrollbar { display: none; width: 0; height: 0; }
+/* As a modal over OBS (plugin): the window has rounded corners (12 px, cut by the plugin), so draw a matching border */
+html.np-modal body.popwin { border: 1px solid var(--border2); border-radius: 12px; }
 .popmain { flex: 1 0 auto; width: 100%; box-sizing: border-box; }
 .popmain > .set-head { margin-top: auto; }
 .popmain > .gtabs, .dialog > .gtabs { order: -1; position: sticky; top: 0; z-index: 26; background: var(--dock); }

@@ -43,7 +43,7 @@ namespace {
 std::vector<HWND> modals;          // our settings windows that are open as modals
 std::vector<HWND> disabled;        // OBS windows we disabled while a modal is open
 QPointer<QWidget> dim;             // the dark layer over OBS
-QTimer *watch = nullptr;
+QTimer *watch = nullptr;           // no parent on purpose: it must outlive any window (see block_obs)
 
 struct find_ctx {
 	std::wstring title;
@@ -126,7 +126,9 @@ void block_obs(void)
 		}
 	}
 	if (!watch) {
-		watch = new QTimer(main);
+		// Not parented to a window: the owner can be the Nameplate window, which is deleted when it closes —
+		// a deleted timer would never give OBS back (seen in testing, 2026-11-28).
+		watch = new QTimer();
 		watch->setInterval(250);
 		QObject::connect(watch, &QTimer::timeout, check_modals);
 	}

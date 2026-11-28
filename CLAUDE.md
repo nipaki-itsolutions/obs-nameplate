@@ -3,7 +3,7 @@
 Context for Claude Code. Read this first, then `docs/ROADMAP.md` for what to do next. Human developer guide (offline editing, building): `docs/DEVELOPER_GUIDE.md`.
 
 ## What this is
-**Nameplate - Lower Thirds for OBS** is a free (GPL-2.0-or-later) lower-thirds tool for OBS Studio, built to match the features of paid lower-third plugins. Owner: Nicko (Philippines). Repo: https://github.com/nipaki-itsolutions/obs-nameplate (public; moved from paper14/obs-nameplate on 2026-11-28 to the NiPaKi IT Solutions organization so others can maintain it). Commit email for this repo: nipaki.itsolutions@gmail.com. Short in-app name: **Nameplate**.
+**Nameplate - Lower Thirds for OBS** is a free (GPL-2.0-or-later) lower-thirds tool for OBS Studio, built to match the features of paid lower-third plugins. Maintained by NiPaKi IT Solutions. Repo: https://github.com/nipaki-itsolutions/obs-nameplate (public). Commit email for this repo: nipaki.itsolutions@gmail.com. Short in-app name: **Nameplate**.
 
 Current state: **v1.3.0 = native plugin** (branch `native-plugin`: `plugin/` hosts `web/` in an OBS dock + Nameplate source, OBS hotkeys, Save window; installer converts the 1.2 web-build dock/sources) on top of the **web build** (HTML/CSS/vanilla JS) that works today inside OBS as a Custom Browser Dock + Browser Sources. Tested in headless Chrome and, via obs-websocket, in **OBS 32.2.2 on Windows** (browser sources and the Custom Browser Dock). Next big step: wrap it in a **native C++ OBS plugin** with a one-click installer (see `docs/ROADMAP.md`).
 
@@ -45,7 +45,7 @@ Manual test: open `web/renderer.html` and `web/dock.html` in the same Chrome pro
 - **Defaults agreed with the owner** (see `docs/DECISIONS.md`): Show to Program is the main action; edits to the on-air slot go to Program immediately unless *Hold my edits* is on; hotkeys stay with the slot (not its position).
 - Run `tests/e2e_test.py` after changes; add a check for every new feature.
 - Update `README.md` (user guide) whenever setup steps or button names change.
-- The owner works on Windows and talks to Claude from a phone: keep explanations short and plain.
+- Keep explanations to the maintainer short and plain.
 
 ## Verified inside OBS 32.2.2 (2026-11-27, Windows, via obs-websocket + source screenshots)
 1. **Messaging between `file://` browser sources works** (BroadcastChannel present, origin `file://`): program and hide arrive live. **Custom Browser Dock → sources also works** (owner clicked Show to Program; a listener source got every message via both BroadcastChannel and the `storage` event; docks and sources share one CEF profile at `%APPDATA%/obs-studio/plugin_config/obs-browser`). OBS 30/31 not tested.
@@ -55,7 +55,7 @@ Manual test: open `web/renderer.html` and `web/dock.html` in the same Chrome pro
    **OBS blocks `window.close()`** in docks *and* in the pop-ups they open (obs-browser `OnLoadStart` sets `window.close = () => console.log('OBS browser docks cannot be closed using JavaScript.')` on every main frame). `closeWindow()` in dock.js falls back to the native `close` of a fresh inner iframe, called on the settings window — verified closing all three windows in OBS 32.2.2 with the dock unaffected. Never use it on the dock itself.
 5. **OBS docks can't save files** (OBS 33.0.3): no `showSaveFilePicker`, and `<a download>` is silently dropped (no CefDownloadHandler in obs-browser panels). Inside OBS (`inObs()`: UA contains `OBS/`) Export copies the package (Notepad → Save as) and Import has **Paste package**. File *open* dialogs (`<input type=file>`) do work. The native plugin should provide a real Save dialog.
 6. **Checklist run in OBS 33.0.3 (2026-11-28, v1.2.1 installer)**: Show/Hide, hotkeys, Google + uploaded font, logo, entrance sound (audio meter moves), Copy package → Windows clipboard, Import preview, WebSocket connect, scene trigger — all pass. Not yet: OBS 30/31, restart-while-on-air, Hold my edits by hand.
-7. **Native plugin (branch `native-plugin`) in OBS 33.0.3, 2026-11-28**: plugin dock shares saved data with the web build; OBS hotkeys (`TriggerHotkeyByName nameplate.show2` / `nameplate.hide`) work; the Nameplate source renders and its entrance sound shows on the audio meter; Export → plugin Save window → reply reaches the dock. GitHub API from this PC: `git credential fill` with `username=paper14` (no prompt).
+7. **Native plugin (branch `native-plugin`) in OBS 33.0.3, 2026-11-28**: plugin dock shares saved data with the web build; OBS hotkeys (`TriggerHotkeyByName nameplate.show2` / `nameplate.hide`) work; the Nameplate source renders and its entrance sound shows on the audio meter; Export → plugin Save window → reply reaches the dock.
 8. Gotcha when testing: with Studio Mode's *Duplicate scene* on, sources added after a scene went to Program are not in the Program copy (`GetSourceActive` = false).
 
 ## Debugging inside OBS (Windows)

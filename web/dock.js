@@ -1016,12 +1016,12 @@
         (state.fonts.length ? '<div class="warn">Uploaded fonts are included. Only share fonts whose license allows it — untick Fonts if unsure.</div>' : '') +
         '<div class="grid2"><label class="field">File name<input id="exp-name" value="' + esc(m.fileName) + '"></label>' +
         '<label class="field">File type<select id="exp-ext">' + options([{ id: '.nameplate', name: '.nameplate' }, { id: '.l3pack', name: '.l3pack (Nameplate 1.1)' }], state.settings.exportExt) + '</select></label></div>' +
-        (inObs()
+        (inObs() && !nativeSave()
           ? '<div class="row gap8" style="justify-content:flex-end"><button class="btn" data-act="m-close">Cancel</button>' +
               '<button class="btn" data-act="exp-theme" data-copy="1">Copy theme only</button><button class="btn primary" data-act="exp-go" data-copy="1">Copy package</button></div>' +
             '<div class="warn">OBS can’t save files from a dock, so the package is copied instead. Then: open <b>Notepad</b> → paste (Ctrl+V) → <b>File → Save as</b> → choose the folder → <i>Save as type</i>: <b>All files</b> → name it <b>' + esc(m.fileName) + esc(state.settings.exportExt) + '</b>.</div>'
           : '<div class="row gap8" style="justify-content:flex-end"><button class="btn" data-act="m-close">Cancel</button><button class="btn" data-act="exp-theme">Theme only…</button><button class="btn primary" data-act="exp-go">Export…</button></div>' +
-            '<p class="note tiny">' + (typeof (modalDoc || document).defaultView.showSaveFilePicker === 'function'
+            '<p class="note tiny">' + (nativeSave() || typeof (modalDoc || document).defaultView.showSaveFilePicker === 'function'
               ? 'Next you choose the folder and file name. Nameplate remembers the last folder.'
               : 'The file goes to your Downloads folder.') + '</p>');
     } else if (m.type === 'paste') {
@@ -1171,6 +1171,8 @@
   /* Inside OBS the dock's browser can't save files (no Save window, downloads are silently dropped — seen in OBS 33).
      There, Export copies the package and the user saves it with Notepad. OBS's browser names itself "OBS/<version>". */
   const inObs = () => /\bOBS\//.test(navigator.userAgent) || !!window.obsstudio;
+  /* With the native plugin, Export gets a real Save window: the plugin listens on 127.0.0.1 (URL with a secret key). */
+  const nativeSave = () => (window.nameplateHost && window.nameplateHost.saveUrl) || '';
   function copyText(win, text) {
     const d = win.document;
     const ta = d.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', '');
@@ -1185,6 +1187,14 @@
      It remembers the last folder (id 'nameplate-export'). Must be called straight from the click (user gesture),
      from the window that was clicked. Falls back to a normal download where that window isn't available. */
   async function saveExport(win, name, text) {
+    if (nativeSave()) {                                          // plugin: Save window over OBS
+      const r = await fetch(nativeSave() + '&name=' + encodeURIComponent(name),
+        { method: 'POST', body: text, headers: { 'Content-Type': 'text/plain;charset=UTF-8' } });
+      const j = await r.json();
+      if (j.cancelled) return null;
+      if (!j.ok) throw new Error(j.error || 'could not save');
+      return j.file || name;
+    }
     const picker = win && win.showSaveFilePicker;
     if (typeof picker === 'function') {
       let handle;
@@ -1590,7 +1600,12 @@
           toast(okCopy ? 'Copied! Paste into Notepad and Save as “' + name + '” (Save as type: All files).' : 'Could not copy — please try again.', false, !okCopy);
           break;
         }
-        const saved = await saveExport(actDoc.defaultView || window, name, text);
+        let saved;
+        try { saved = await saveExport(actDoc.defaultView || window, name, text); } catch (e) {
+          const okCopy = copyText(actDoc.defaultView || window, text);   // Save window failed: copy instead
+          toast('Could not save (' + e.message + '). ' + (okCopy ? 'The package was copied — paste it into Notepad and Save as “' + name + '”.' : ''), false, true);
+          break;
+        }
         if (saved === null) break;                               // cancelled: keep the export dialog open
         ui.modal = null; renderModal(); toast('Exported ' + saved); break;
       }

@@ -9,6 +9,7 @@ browser profile (like OBS does) and checks they talk to each other. Screenshots 
 tests/output/. Exits non-zero on failure.
 """
 import asyncio
+import json
 import os
 import pathlib
 import sys
@@ -1016,6 +1017,25 @@ async def main():
         await og.fill('#paste-text', 'hello')
         await og.click('[data-act="paste-go"]')
         check('Pasting other text is refused', 'not a Nameplate package' in await og.inner_text('#toast'))
+        # With the native plugin: Export uses the plugin's Save window (faked here: a route answers like save-server.cpp)
+        posted, answer = [], {'ok': True, 'file': 'Saved.nameplate'}
+        async def fake_save(route):
+            posted.append((route.request.url, route.request.post_data or ''))
+            await route.fulfill(status=200, headers={'Access-Control-Allow-Origin': '*'}, content_type='application/json', body=json.dumps(answer))
+        await obs_ctx.route('http://127.0.0.1:47999/**', fake_save)
+        await og.click('[data-act="m-close"]')
+        await od.evaluate("window.nameplateHost = { native: true, version: 'test', saveUrl: 'http://127.0.0.1:47999/save?key=k' }; window.dispatchEvent(new Event('nameplate-host'))")
+        await og.click('[data-act="open-export"]')
+        check('With the plugin: Export offers a Save window, not Copy', await og.locator('[data-act="exp-go"][data-copy]').count() == 0 and await og.locator('[data-act="exp-go"]').count() == 1)
+        await og.click('[data-act="exp-go"]')
+        await og.wait_for_function("document.querySelector('#toast').innerText.includes('Exported')")
+        check('Plugin Save window receives the package', len(posted) == 1 and 'key=k' in posted[0][0] and 'name=' in posted[0][0] and '"format": "l3pack"' in posted[0][1] and 'Saved.nameplate' in await og.inner_text('#toast'))
+        answer = {'cancelled': True}
+        await og.click('[data-act="open-export"]')
+        await og.click('[data-act="exp-go"]')
+        await og.wait_for_timeout(500)
+        check('Cancelling the plugin Save window keeps the dialog open', len(posted) == 2 and await og.is_visible('[data-act="exp-go"]'))
+        await og.click('[data-act="m-close"]')
         await obs_ctx.close()
         check('No JavaScript errors', not errors, '; '.join(errors))
         await browser.close()

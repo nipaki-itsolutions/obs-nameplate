@@ -20,7 +20,8 @@ with this program. If not, see <https://www.gnu.org/licenses/>
  * What the native plugin adds on top of the web build:
  *  - the Nameplate dock (an OBS browser panel showing the bundled web/dock.html), shown on first run;
  *  - global hotkeys in OBS Settings → Hotkeys ("Show slot with hotkey 1–9", "Hide"), forwarded to the dock;
- *  - the Nameplate source in the + menu (nameplate-source.cpp).
+ *  - the Nameplate source in the + menu (nameplate-source.cpp);
+ *  - a real Save window for Export (save-server.cpp).
  * The dock talks to the renderer exactly like the web build (BroadcastChannel / localStorage), so the web
  * code stays the single source of truth.
  */
@@ -96,6 +97,22 @@ static void save_config(obs_data_t *data, const char *name)
 		obs_data_save_json_safe(data, path, "tmp", "bak");
 		bfree(path);
 	}
+}
+
+std::string nameplate_get_setting(const char *name)
+{
+	obs_data_t *settings = load_config("settings.json");
+	std::string value = obs_data_get_string(settings, name);
+	obs_data_release(settings);
+	return value;
+}
+
+void nameplate_set_setting(const char *name, const std::string &value)
+{
+	obs_data_t *settings = load_config("settings.json");
+	obs_data_set_string(settings, name, value.c_str());
+	save_config(settings, "settings.json");
+	obs_data_release(settings);
 }
 
 /* Run JavaScript in the dock page (from any thread). */
@@ -203,6 +220,7 @@ static void create_dock_browser(void)
 	browser->allowAllPopups(true); // the settings windows are pop-ups (window.open)
 	// Runs after each page load; tells the web code that the native plugin is here.
 	std::string startup = std::string("window.nameplateHost = { native: true, version: '") + PLUGIN_VERSION +
+			      "', saveUrl: '" + nameplate_save_url() +
 			      "' }; window.dispatchEvent(new Event('nameplate-host'));";
 	browser->setStartupScript(startup);
 	dock_host->layout()->addWidget(browser);
@@ -230,12 +248,14 @@ static void show_dock_first_time(void)
 static void on_frontend_event(enum obs_frontend_event event, void *)
 {
 	if (event == OBS_FRONTEND_EVENT_FINISHED_LOADING) {
+		nameplate_start_save_server();
 		create_dock_browser();
 		show_dock_first_time();
 	} else if (event == OBS_FRONTEND_EVENT_EXIT) {
 		save_hotkeys();
 		if (QCefWidget *b = dock_browser())
 			b->closeBrowser();
+		nameplate_stop_save_server();
 	}
 }
 

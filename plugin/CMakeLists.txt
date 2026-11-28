@@ -24,8 +24,8 @@ target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE OBS::libobs)
 find_package(obs-frontend-api REQUIRED)
 target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE OBS::obs-frontend-api)
 
-find_package(Qt6 REQUIRED COMPONENTS Widgets Core)
-target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE Qt6::Core Qt6::Widgets)
+find_package(Qt6 REQUIRED COMPONENTS Widgets Core Network)
+target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE Qt6::Core Qt6::Widgets Qt6::Network)
 target_compile_options(
   ${CMAKE_PROJECT_NAME}
   PRIVATE $<$<C_COMPILER_ID:Clang,AppleClang>:-Wno-quoted-include-in-framework-header -Wno-comma>
@@ -33,7 +33,7 @@ target_compile_options(
 # AUTOMOC is left off: browser-panel.hpp declares Q_OBJECT classes whose meta-object code lives in obs-browser.
 # We only call virtual methods and connect by signal name, so no moc output is needed here.
 
-target_sources(${CMAKE_PROJECT_NAME} PRIVATE src/plugin-main.cpp src/nameplate-source.cpp src/nameplate.h)
+target_sources(${CMAKE_PROJECT_NAME} PRIVATE src/plugin-main.cpp src/nameplate-source.cpp src/save-server.cpp src/nameplate.h)
 
 set_target_properties_plugin(${CMAKE_PROJECT_NAME} PROPERTIES OUTPUT_NAME ${_name})
 

@@ -17,3 +17,12 @@ std::string nameplate_web_url(const char *page);
 
 /* Registers the "Nameplate" source (Sources → + → Nameplate). */
 void nameplate_register_source(void);
+
+/* Small plugin settings (plugin config settings.json). */
+std::string nameplate_get_setting(const char *name);
+void nameplate_set_setting(const char *name, const std::string &value);
+
+/* Local "Save as" helper for Export (save-server.cpp). The URL includes a random key; "" if not running. */
+void nameplate_start_save_server(void);
+void nameplate_stop_save_server(void);
+std::string nameplate_save_url(void);

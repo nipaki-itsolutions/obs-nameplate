@@ -529,16 +529,19 @@
   }
   /* About tab: version, maker, licence, plugin status and links (owner, 2026-12-01: its own tab, easy to find). */
   function viewAbout() {
-    const host = window.nameplateHost, link = (url, act, text) => '<a href="' + esc(url) + '" target="_blank" rel="noopener" data-act="' + act + '">' + text + '</a>';
-    return '<div class="sec"><span class="label">ABOUT</span>' +
+    const host = window.nameplateHost, repo = LT.REPO_URL;
+    const link = (url, text, cls) => '<a class="' + (cls || 'ext') + '" href="' + esc(url) + '" target="_blank" rel="noopener" data-act="ext-link" title="' + esc(url) + '">' + text + '</a>';
+    return '<div class="sec about"><span class="label">ABOUT</span>' +
       '<h2 class="about-name">Nameplate - Lower Thirds for OBS</h2>' +
-      '<p class="small">Version ' + esc(LT.VERSION) + ' · by NiPaKi IT Solutions</p>' +
-      '<p class="note">Free and open source (GPL-2.0-or-later). ' + (host && host.native
-        ? 'Plugin ' + esc(host.version || '') + ' is active: set global hotkeys in OBS → Settings → Hotkeys (Nameplate).'
+      '<p class="small">Version ' + esc(LT.VERSION) + (host && host.native ? ' · plugin ' + esc(host.version || '') + ' active' : '') + '</p>' +
+      '<p class="note">Free software under the GNU General Public License v2 or later. No ads, no telemetry, no licence keys. ' + (host && host.native
+        ? 'Set global hotkeys in OBS → Settings → Hotkeys (Nameplate).'
         : 'Hotkeys work while the dock has focus; global OBS hotkeys come with the native plugin.') + '</p>' +
-      '<p class="small">' + link(LT.REPO_URL, 'ext-link', 'Project page and updates (GitHub)') + '</p></div>' +
-      (LT.DONATE_URL ? '<div class="sec"><span class="label">SUPPORT NAMEPLATE</span><p class="note">Nameplate is free and stays free. If it helps your streams, you can buy the developer a coffee.</p>' +
-        '<p>' + link(LT.DONATE_URL, 'donate', 'Support Nameplate ❤ (Ko-fi)') + '</p></div>' : '');
+      '<div class="about-links">' + link(repo, 'Website and source code (GitHub) ↗') + link(repo + '/releases/latest', 'Download the latest version ↗') +
+        link(repo + '/issues', 'Report a problem or suggest a feature ↗') + link(repo + '/blob/main/LICENSE', 'Licence (GPL-2.0-or-later) ↗') + '</div></div>' +
+      '<div class="sec about"><span class="label">DEVELOPER</span><p class="small">Made by ' + link(LT.ORG_URL, 'NiPaKi IT Solutions', 'ext strong') + '</p></div>' +
+      (LT.DONATE_URL ? '<div class="sec about"><span class="label">SUPPORT NAMEPLATE</span><p class="note">Nameplate is free and stays free. If it helps your streams, you can buy the developer a coffee on Ko-fi. Thank you!</p>' +
+        '<p><a class="btn primary kofi" href="' + esc(LT.DONATE_URL) + '" target="_blank" rel="noopener" data-act="donate" title="' + esc(LT.DONATE_URL) + '">☕ Support on Ko-fi ❤</a></p></div>' : '');
   }
   /* Themes: saved looks (Nameplate style settings only) that can be applied to slots. */
   function viewThemes() {
@@ -1529,12 +1532,14 @@
 
       /* Modals */
       case 'open-general': openWin('general'); break;
-      case 'donate': case 'ext-link': /* About links: the plugin opens them in the default browser; elsewhere the link opens normally */
-        if (window.nameplateHost && nameplateHost.openUrl) {
+      case 'donate': case 'ext-link': { /* About links: the plugin opens them in the default browser; elsewhere the link opens normally */
+        const url = act === 'donate' ? LT.DONATE_URL : el.getAttribute('href');
+        if (window.nameplateHost && nameplateHost.openUrl && /^https:\/\/github\.com\/nipaki-itsolutions(\/|$)|^https:\/\/ko-fi\.com\//.test(url)) {
           e.preventDefault();
-          fetch(nameplateHost.openUrl + '&url=' + encodeURIComponent(act === 'donate' ? LT.DONATE_URL : LT.REPO_URL), { method: 'POST' }).catch(() => {});
+          fetch(nameplateHost.openUrl + '&url=' + encodeURIComponent(url), { method: 'POST' }).catch(() => {});
         }
         break;
+      }
       case 'np-window': if (window.nameplateHost && nameplateHost.windowUrl) fetch(nameplateHost.windowUrl, { method: 'POST' }).catch(() => {}); break;
       case 'open-groups': openWin('groups'); break;
       case 'groups-close': closeWin('groups'); break;

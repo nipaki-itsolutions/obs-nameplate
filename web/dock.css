@@ -189,6 +189,14 @@ body.popwin { height: auto; min-height: 100%; overflow: auto; }
 .pop-toast { position: sticky; top: 0; z-index: 30; padding: 8px 20px 0; }
 .gtabs { padding: 0; margin: -4px 0 0; }
 .about-name { margin: 6px 0 2px; font-family: 'Space Grotesk', sans-serif; font-size: 18px; }
+/* Links in Nameplate's accent colour (not the browser's blue/purple), as in Rallypoint's About */
+a { color: var(--accent-text); text-decoration: none; }
+a:visited { color: var(--accent-text); }
+a:hover { color: #B5CEFF; text-decoration: underline; }
+a.strong { font-weight: 700; }
+.about-links { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 4px; }
+a.btn.kofi, a.btn.kofi:visited { color: #0F1115; font-weight: 800; padding: 0 16px; text-decoration: none; }
+a.btn.kofi:hover { filter: brightness(1.1); }
 .gbody { display: flex; flex-direction: column; gap: 12px; }
 .gbody > .sec { border: 1px solid var(--border); border-radius: 10px; padding: 12px; background: var(--dock); }
 .gbody > .sec:last-child { border-bottom: 1px solid var(--border); }

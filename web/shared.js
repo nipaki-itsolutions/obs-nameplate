@@ -6,7 +6,8 @@
   'use strict';
   const LT = {};
   LT.VERSION = '1.4.1';
-  LT.REPO_URL = 'https://github.com/nipaki-itsolutions/obs-nameplate';   // Settings → About (project page)
+  LT.ORG_URL = 'https://github.com/nipaki-itsolutions';                  // Settings → About (developer)
+  LT.REPO_URL = LT.ORG_URL + '/obs-nameplate';                            // Settings → About (project links)
   /* "Support Nameplate" link (Settings → About). The plugin opens it in the default browser and only accepts
      https://ko-fi.com/ and https://github.com/ links (save-server.cpp /open). Empty = link hidden. */
   LT.DONATE_URL = 'https://ko-fi.com/nipaki';

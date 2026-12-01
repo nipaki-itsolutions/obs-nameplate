@@ -5,7 +5,7 @@
 (function () {
   'use strict';
   const LT = {};
-  LT.VERSION = '1.4.1';
+  LT.VERSION = '1.4.2';
   LT.ORG_URL = 'https://github.com/nipaki-itsolutions';                  // Settings → About (developer)
   LT.REPO_URL = LT.ORG_URL + '/obs-nameplate';                            // Settings → About (project links)
   /* "Support Nameplate" link (Settings → About). The plugin opens it in the default browser and only accepts

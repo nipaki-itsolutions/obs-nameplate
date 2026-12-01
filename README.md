@@ -104,7 +104,7 @@ The WebSocket is also needed for **scene triggers**.
 
 ## Known limits
 
-- With the plugin on Windows, settings windows open as **modals over OBS**: centred on the OBS window, no title bar, OBS dimmed until you press **Done** (or Esc). Without the plugin they are normal windows centred on the screen.
+- Settings open in a normal window centred on the screen (title bar, can be moved); close it with **Done** (or Esc).
 - Google Fonts need an internet connection; uploaded fonts work offline. Remove an uploaded font with the **×** next to it (Typography); slots that used it go back to the standard fonts.
 - Settings are saved in OBS's browser storage. Use **Settings → Import / Export** to back them up or move them to another PC.
 

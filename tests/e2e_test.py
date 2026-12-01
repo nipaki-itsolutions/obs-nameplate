@@ -1045,7 +1045,7 @@ async def main():
         await og.wait_for_timeout(500)
         check('Cancelling the plugin Save window keeps the dialog open', len(posted) == 2 and await og.is_visible('[data-act="exp-go"]'))
         await og.click('[data-act="m-close"]')
-        # With the plugin: each settings window asks to become a modal over OBS, by its title
+        # Settings open as normal windows again (owner, 2026-12-01): nothing asks the plugin for a modal, even with an old modalUrl
         modal_asks = []
         async def fake_modal(route):
             modal_asks.append(route.request.url)
@@ -1072,7 +1072,7 @@ async def main():
         check('With the plugin: "Open as a window" asks the plugin', len(win_asks) == 1 and 'key=k' in win_asks[0], str(win_asks))
         await od.evaluate("window.nameplateHost.inWindow = true; window.dispatchEvent(new Event('nameplate-host'))")
         check('In a window the button offers "Back to the dock"', 'Back to the dock' in (await od.get_attribute('[data-act="np-window"]', 'title') or ''))
-        check('With the plugin: a settings window asks to be a modal (by its title)', len(modal_asks) == 1 and 'key=k' in modal_asks[0] and urllib.parse.quote(title, safe='') in modal_asks[0], str(modal_asks)[:120])
+        check('Settings window opens as a normal window (no /modal request, no np-modal class)', not modal_asks and not await og.evaluate("document.documentElement.classList.contains('np-modal')"), str(modal_asks)[:120])
         # Settings → About → Support link: the plugin opens it in the default browser (no pop-up inside OBS)
         open_asks = []
         async def fake_open(route):
@@ -1090,7 +1090,7 @@ async def main():
               len(open_asks) == 1 and 'key=k' in open_asks[0] and urllib.parse.quote(donate or '', safe='') in open_asks[0] and len(obs_ctx.pages) == pages_before, str(open_asks))
         await og.click('[data-act="general-close"]')
         await od.wait_for_timeout(300)
-        check('Done tells the plugin before the modal closes (/release)', len(modal_asks) == 2 and '/release?key=k' in modal_asks[1] and urllib.parse.quote(title, safe='') in modal_asks[1], str(modal_asks)[:160])
+        check('Done closes the window without a /release request', not modal_asks and og.is_closed(), str(modal_asks)[:160])
         async with od.expect_popup() as pi:
             await od.click('[data-act="open-general"]')
         og = await pi.value

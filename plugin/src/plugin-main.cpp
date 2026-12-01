@@ -22,7 +22,6 @@ with this program. If not, see <https://www.gnu.org/licenses/>
  *  - global hotkeys in OBS Settings → Hotkeys ("Show slot with hotkey 1–9", "Hide"), forwarded to the dock;
  *  - the Nameplate source in the + menu (nameplate-source.cpp);
  *  - a real Save window for Export (save-server.cpp);
- *  - settings windows as modals over OBS (modal.cpp);
  *  - "Open as window": the same page moved from the dock into a normal window (snaps to screen edges).
  * The dock talks to the renderer exactly like the web build (BroadcastChannel / localStorage), so the web
  * code stays the single source of truth.
@@ -209,7 +208,7 @@ static QPointer<QWidget> placeholder; // shown in the dock while the page is in 
 static std::string host_script(void)
 {
 	return std::string("window.nameplateHost = { native: true, version: '") + PLUGIN_VERSION + "', saveUrl: '" +
-	       nameplate_save_url() + "', modalUrl: '" + nameplate_modal_url() + "', windowUrl: '" +
+	       nameplate_save_url() + "', windowUrl: '" +
 	       nameplate_window_url() + "', openUrl: '" + nameplate_open_url() + "', inWindow: " + (np_window ? "true" : "false") +
 	       " }; window.dispatchEvent(new Event('nameplate-host'));";
 }
@@ -273,13 +272,6 @@ protected:
 	}
 };
 } // namespace
-
-QWidget *nameplate_owner_window(void)
-{
-	if (np_window && np_window->isVisible())
-		return np_window;
-	return static_cast<QWidget *>(obs_frontend_get_main_window());
-}
 
 void nameplate_open_window(void)
 {
@@ -385,7 +377,6 @@ static void on_frontend_event(enum obs_frontend_event event, void *)
 {
 	if (event == OBS_FRONTEND_EVENT_FINISHED_LOADING) {
 		nameplate_start_save_server();
-		nameplate_install_modal_hook();
 		create_dock_browser();
 		show_dock_first_time();
 		if (!nameplate_get_setting("in_window").empty())
@@ -398,8 +389,6 @@ static void on_frontend_event(enum obs_frontend_event event, void *)
 		}
 		if (QCefWidget *b = dock_browser())
 			b->closeBrowser();
-		nameplate_remove_modal_hook();
-		nameplate_release_modals();
 		nameplate_stop_save_server();
 	}
 }

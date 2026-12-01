@@ -779,29 +779,10 @@
       // (e.g. "+ New theme" in the Settings window). Same origin, so the dock can still fill and drive it.
       const from = (actDoc && actDoc.defaultView) || window;
       try { w = from.open('', o.name, 'popup=yes,width=' + W + ',height=' + H + ',left=' + left + ',top=' + top); } catch (e) { w = null; }
-      try { if (w && w.document) { wins[k] = w; setupWin(k); whenStyled(w, () => askModal(w)); } } catch (e) { wins[k] = null; }
+      try { if (w && w.document) { wins[k] = w; setupWin(k); } } catch (e) { wins[k] = null; }
     }
     if (winDoc(k)) { render(); try { wins[k].focus(); } catch (e) { /* ignore */ } return; }
     ui.modal = { type: k, doc: document }; renderModal(); render();
-  }
-  /* With the native plugin (Windows): the plugin turns the new window into a modal over OBS — centred on the OBS
-     window, no title bar, OBS dimmed until it closes (plugin/src/modal.cpp). It finds the window by its title. */
-  /* Run fn once the window's dock.css has loaded (at most 600 ms later), so the plugin shows a finished page. */
-  function whenStyled(w, fn) {
-    let done = false;
-    const go = () => { if (!done) { done = true; fn(); } };
-    try {
-      const l = w.document.querySelector('link[rel="stylesheet"]');
-      if (!l || l.sheet) { go(); return; }
-      l.addEventListener('load', go); l.addEventListener('error', go);
-    } catch (e) { go(); return; }
-    setTimeout(go, 600);
-  }
-  function askModal(w) {
-    const url = window.nameplateHost && window.nameplateHost.modalUrl;
-    if (!url) return;
-    try { w.document.documentElement.classList.add('np-modal'); } catch (e) { /* ignore */ }   // rounded border (dock.css)
-    try { fetch(url + '&title=' + encodeURIComponent(w.document.title), { method: 'POST' }).catch(() => {}); } catch (e) { /* ignore */ }
   }
   function openSettings(id) {
     if (id && id !== state.selId) { state.selId = id; save(); }
@@ -844,19 +825,8 @@
       f.contentWindow.close.call(w);
     } catch (e) { /* ignore */ }
   }
-  /* Plugin: before a modal closes, tell the plugin and wait for it (it answers at once). It gives OBS back while the
-     window still exists, so Windows returns focus to OBS instead of flashing another app. */
-  function releaseModal(w) {
-    const url = window.nameplateHost && window.nameplateHost.modalUrl;
-    if (!url) return;
-    try {
-      const x = new XMLHttpRequest();
-      x.open('POST', url.replace('/modal?', '/release?') + '&title=' + encodeURIComponent(w.document.title), false);   // synchronous on purpose
-      x.send();
-    } catch (e) { /* plugin gone: its timer gives OBS back */ }
-  }
   function closeWin(k) {
-    if (winDoc(k)) { releaseModal(wins[k]); closeWindow(wins[k]); wins[k] = null; }
+    if (winDoc(k)) { closeWindow(wins[k]); wins[k] = null; }
     if (ui.modal && ui.modal.type === k) { ui.modal = null; renderModal(); }
     const b = WIN[k].back(); if (b) b.focus();
   }

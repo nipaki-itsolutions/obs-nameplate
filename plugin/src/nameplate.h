@@ -29,20 +29,10 @@ void nameplate_set_setting(const char *name, const std::string &value);
 void nameplate_start_save_server(void);
 void nameplate_stop_save_server(void);
 std::string nameplate_save_url(void);
-std::string nameplate_modal_url(void);
 std::string nameplate_window_url(void);
 std::string nameplate_open_url(void);
-
-/* Settings windows as modals over OBS (modal.cpp, Windows): find the window with this title, centre it over
-   OBS without a title bar, dim and block OBS until it closes. */
-void nameplate_make_modal(const QString &title);
-void nameplate_release_modals(void);
-void nameplate_modal_closing(const QString &title); // the page is about to close this modal
-void nameplate_install_modal_hook(void); // keeps new pop-ups invisible until they are modals (no flash)
-void nameplate_remove_modal_hook(void);
 
 /* "Open as window" (plugin-main.cpp): move the page between the dock and its own top-level window. */
 void nameplate_open_window(void);
 void nameplate_back_to_dock(void);
 void nameplate_toggle_window(void);
-QWidget *nameplate_owner_window(void); // the Nameplate window if open, else the OBS main window

@@ -38,7 +38,7 @@ Manual test: open `web/renderer.html` and `web/dock.html` in the same Chrome pro
 - **No build step and no dependencies in `web/`.** Plain ES2019 JS, no frameworks, no npm. OBS's embedded Chromium (CEF) must run it from `file://`.
 - **Keep storage/channel names** (`lt-state-v1`, `lt-program-v1`, `lt-msg-v1`, channel `obs-lower-thirds`; `lt-cue-v1` is retired — never reuse it). Users already have saved data under them. If the schema changes, add a migration in `load()` (dock.js), never rename silently.
 - **Never put user text into HTML unescaped.** The dock builds HTML strings; always use `LT.esc()`. The renderer uses `textContent`.
-- **Settings windows**: pop-ups driven by the dock. With the plugin (Windows) they become modals over OBS (`askModal()` → plugin `/modal`, see ARCHITECTURE). Keep window titles stable at open: the plugin finds the window by its title.
+- **Settings windows**: normal pop-up windows driven by the dock (owner, 2026-12-01: back from the 1.4 modals over OBS; the themed scroll bars stay).
 - **Program is sacred.** Anything that is a "preview" (the settings-window iframe `?preview=1`) must never send a `program` message. "Show to Preview" + Sample text were removed in v1.2 (owner: the settings-window preview is enough); a `?output=preview` renderer must stay empty so old sources can't double the graphic on air.
 - **No messages (toasts) in the dock** (owner, 2026-11-28): they show only in the settings window where the action happened; errors are the only exception. Undo for dock actions is **Ctrl+Z**. No hint text under the slot list either.
 - **Every settings section has a Reset with Undo** (`withUndo()` / `resetStyleSection()`). Keep that pattern for new sections.

@@ -85,7 +85,7 @@ Start OBS. In **Help → Log Files → View Current Log**, look for `[obs-namepl
 
 ## 5. Building with GitHub instead (online)
 
-Push your changes to the `native-plugin` branch, or to any branch that touches `plugin/` or `web/`. GitHub Actions → **Native plugin** builds it. Open the run, download **obs-nameplate-plugin-windows**, unzip it, and copy the `obs-nameplate` folder into `C:\ProgramData\obs-studio\plugins\` (OBS closed).
+Push a branch with your changes to `plugin/` or `web/`. GitHub Actions → **Native plugin** builds it. Open the run, download **obs-nameplate-plugin-windows**, unzip it, and copy the `obs-nameplate` folder into `C:\ProgramData\obs-studio\plugins\` (OBS closed).
 
 ## 6. Making the installer
 

@@ -82,7 +82,7 @@ Section defaults (used by Reset): `defaultColors(tpl)`, `defaultTypography()`, `
 | `openGroup(g)` / `visibleGroups()` | Switch active group; groups that are not archived |
 | `onPreviewDrag(d)` | Applies a drag reported by the preview iframe |
 
-## Native plugin (`plugin/`, branch `native-plugin`)
+## Native plugin (`plugin/`)
 One installer, dock and source appear automatically, real OBS hotkeys. `web/` stays the UI and renderer; the C++ part is a thin host.
 - Built from **obs-plugintemplate** (`cmake/`, `CMakePresets.json` copied unchanged; deps pinned in `plugin/buildspec.json`: OBS 31.1.1 sources, obs-deps + Qt6 2025-07-11). CI: `.github/workflows/plugin.yml` (windows-2022) uploads `obs-nameplate/{obs-nameplate.dll,data}` — the **OBS 33+ layout** (DLL next to `data\`; the old `bin\64bit` is "Legacy" and may not load from OBS 34, see obsproject.com/kb/legacy-plugin-developer-info). `cmake/windows/helpers.cmake` is changed for this (the only change to the template files). Install to `%ProgramData%\obs-studio\plugins\`.
 - **Dock** (`plugin-main.cpp`): `obs_frontend_add_dock_by_id("nameplate-dock")` in `obs_module_load` with an empty host widget; at `FINISHED_LOADING` the browser goes in (`obs_browser_init_panel()` → `create_widget(file:///…/data/web/dock.html, nullptr)`, `allowAllPopups(true)` for the settings windows). Shown on the right on first run (`settings.json` `dock_shown`). Origin is `file://`, so it shares `lt-*` localStorage with the web build — no migration needed (verified).

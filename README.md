@@ -6,7 +6,7 @@ Free, open-source lower thirds for OBS Studio. Repo: `obs-nameplate`. A **contro
 
 [![Support Nameplate on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/nipaki)
 
-Nameplate is free and stays free. If it helps your streams, you can buy the developer a coffee on **[Ko-fi ❤](https://ko-fi.com/nipaki)** (also in OBS: **Settings ⚙ → General → About → Support Nameplate ❤**). Thank you!
+Nameplate is free and stays free. If it helps your streams, you can buy the developer a coffee on **[Ko-fi ❤](https://ko-fi.com/nipaki)** (also in OBS: **Settings ⚙ → About → Support Nameplate ❤**). Thank you!
 
 ## Files
 

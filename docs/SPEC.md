@@ -91,7 +91,7 @@ Done: rules "When scene X goes live → show slot / hide", enable toggle, delete
 Done: choose parts (groups & slots, styling, images & sounds, fonts, themes & position presets, triggers, settings without password), file name, *Theme only* export. Import shows counts + warnings (missing fonts, scene-name triggers) and **Replace** or **Merge**; IDs are regenerated and trigger references remapped. **Save as** (`saveExport()`): the browser's File System Access `showSaveFilePicker` from the clicked window (folder + name, `id: 'nameplate-export'` remembers the folder); cancel keeps the dialog open; falls back to a normal download. File type choice: `.nameplate` (default, remembered in `settings.exportExt`) or `.l3pack` (for v1.1). Both import. The JSON inside is the same (`format: "l3pack"`), so v1.1 can read a renamed `.nameplate` file. Group `archived` and `defaultStyle` are exported.
 
 ## 10. Settings
-Done: browser-source URLs (Program, WebSocket variant), obs-websocket (enable, URL, password, status), Hold my edits, About, Reset everything (Undo).
+Done: browser-source URLs (Program, WebSocket variant), obs-websocket (enable, URL, password, status), Hold my edits, Reset everything (Undo). **About** is its own tab (version, NiPaKi IT Solutions, licence, plugin status, GitHub and Ko-fi links; the plugin opens links in the default browser).
 
 ## 11. Hotkeys
 Done (dock must have focus): slot hotkeys, Ctrl+H hide. Planned: real OBS hotkeys (Settings → Hotkeys) via the native plugin.

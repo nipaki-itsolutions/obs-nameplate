@@ -348,7 +348,7 @@
 
   /* ================= Rendering ================= */
   /* Tabs of the General Settings window. The dock itself only shows the slots. */
-  const GTABS = [['general', 'General'], ['themes', 'Themes'], ['templates', 'Templates'], ['transfer', 'Import / Export'], ['guests', 'Guests'], ['queue', 'Queue'], ['triggers', 'Triggers']];
+  const GTABS = [['general', 'General'], ['themes', 'Themes'], ['templates', 'Templates'], ['transfer', 'Import / Export'], ['guests', 'Guests'], ['queue', 'Queue'], ['triggers', 'Triggers'], ['about', 'About']];
   function resetBtn(act, label) {
     return '<button class="btn sm" data-act="' + act + '" aria-label="' + esc(label) + '">' + ICON_RESET + 'Reset</button>';
   }
@@ -505,7 +505,7 @@
     const t = ui.gtab || 'general';
     return '<nav class="tabs gtabs" role="tablist">' + GTABS.map(([id, n]) =>
       '<button role="tab" aria-selected="' + (t === id) + '" data-act="gtab" data-v="' + id + '">' + n + '</button>').join('') + '</nav>' +
-      '<div class="gbody">' + ({ general: viewGeneralMain, themes: viewThemes, templates: viewTemplates, transfer: viewTransfer, guests: viewGuests, queue: viewQueue, triggers: viewTriggers })[t]() + '</div>' +
+      '<div class="gbody">' + (({ general: viewGeneralMain, themes: viewThemes, templates: viewTemplates, transfer: viewTransfer, guests: viewGuests, queue: viewQueue, triggers: viewTriggers, about: viewAbout })[t] || viewGeneralMain)() + '</div>' +
       '<div class="set-head"><h2>Settings</h2><div class="row gap6"><button class="btn primary" data-act="general-close">Done</button></div></div>';
   }
   function viewGeneralMain() {
@@ -524,9 +524,21 @@
       '<label class="field">Password<input id="s-pw" data-keep type="password" value="' + esc(st.wsPassword) + '"></label>' +
       '<p class="small">Status: <b>' + esc(STATUS_TEXT[ui.wsStatus] || ui.wsStatus) + '</b></p>' +
       '<button class="btn primary" data-act="s-save">Save &amp; connect</button></div>' +
-      '<div class="sec"><span class="label">ABOUT</span><p class="note">Nameplate - Lower Thirds for OBS v' + LT.VERSION + ' · free and open source (GPL-2.0). ' + (window.nameplateHost && window.nameplateHost.native ? 'Plugin ' + esc(window.nameplateHost.version || '') + ' is active: set global hotkeys in OBS → Settings → Hotkeys (Nameplate).' : 'Hotkeys work while the dock has focus; global OBS hotkeys come with the native plugin.') + '</p>' +
-      (LT.DONATE_URL ? '<p class="note">Nameplate is free. If it helps your streams, you can support it: <a href="' + esc(LT.DONATE_URL) + '" target="_blank" rel="noopener" data-act="donate">Support Nameplate ❤ (Ko-fi)</a></p>' : '') +
+      '<div class="sec"><span class="label">RESET</span><p class="note">Puts all slots, groups and styles back to the defaults. The settings on this tab are kept, and you can undo it.</p>' +
       '<button class="btn danger" data-act="reset-everything">Reset everything to defaults</button></div>';
+  }
+  /* About tab: version, maker, licence, plugin status and links (owner, 2026-12-01: its own tab, easy to find). */
+  function viewAbout() {
+    const host = window.nameplateHost, link = (url, act, text) => '<a href="' + esc(url) + '" target="_blank" rel="noopener" data-act="' + act + '">' + text + '</a>';
+    return '<div class="sec"><span class="label">ABOUT</span>' +
+      '<h2 class="about-name">Nameplate - Lower Thirds for OBS</h2>' +
+      '<p class="small">Version ' + esc(LT.VERSION) + ' · by NiPaKi IT Solutions</p>' +
+      '<p class="note">Free and open source (GPL-2.0-or-later). ' + (host && host.native
+        ? 'Plugin ' + esc(host.version || '') + ' is active: set global hotkeys in OBS → Settings → Hotkeys (Nameplate).'
+        : 'Hotkeys work while the dock has focus; global OBS hotkeys come with the native plugin.') + '</p>' +
+      '<p class="small">' + link(LT.REPO_URL, 'ext-link', 'Project page and updates (GitHub)') + '</p></div>' +
+      (LT.DONATE_URL ? '<div class="sec"><span class="label">SUPPORT NAMEPLATE</span><p class="note">Nameplate is free and stays free. If it helps your streams, you can buy the developer a coffee.</p>' +
+        '<p>' + link(LT.DONATE_URL, 'donate', 'Support Nameplate ❤ (Ko-fi)') + '</p></div>' : '');
   }
   /* Themes: saved looks (Nameplate style settings only) that can be applied to slots. */
   function viewThemes() {
@@ -1517,10 +1529,10 @@
 
       /* Modals */
       case 'open-general': openWin('general'); break;
-      case 'donate': /* the plugin opens it in the default browser; elsewhere the link opens normally */
+      case 'donate': case 'ext-link': /* About links: the plugin opens them in the default browser; elsewhere the link opens normally */
         if (window.nameplateHost && nameplateHost.openUrl) {
           e.preventDefault();
-          fetch(nameplateHost.openUrl + '&url=' + encodeURIComponent(LT.DONATE_URL), { method: 'POST' }).catch(() => {});
+          fetch(nameplateHost.openUrl + '&url=' + encodeURIComponent(act === 'donate' ? LT.DONATE_URL : LT.REPO_URL), { method: 'POST' }).catch(() => {});
         }
         break;
       case 'np-window': if (window.nameplateHost && nameplateHost.windowUrl) fetch(nameplateHost.windowUrl, { method: 'POST' }).catch(() => {}); break;
